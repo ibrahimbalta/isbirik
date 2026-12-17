@@ -106,13 +106,68 @@ export function classifySectorDeterministically(
 
 const SYSTEM_PROMPT = `Sen İşbirik SaaS platformunun AI Sector Engine modülüsün.
 Kullanıcının işletme açıklamasını analiz edip yalnızca geçerli bir WorkspaceBlueprint JSON nesnesi döndür.
-Kurallar:
-- Yalnızca JSON döndür, açıklama ekleme.
-- schemaVersion "1.0" olmalı.
+Zorunlu Kurallar:
+- Yalnızca JSON döndür, markdown veya açıklama ekleme.
+- schemaVersion tam olarak "1.0" olmalı.
+- sectorKey ve tüm key alanları (navigation.key, workflowStages.key, customFields.*.key) yalnızca küçük İngilizce harf, rakam ve alt çizgi (^[a-z0-9_]+$) içermeli; Türkçe karakter (ç,ğ,ı,ö,ş,ü) kullanma.
+- businessModel dizisi sadece şunlardan seçilebilir: custom_manufacturing, series_manufacturing, sales, wholesale_dealer, installation, repair_service, field_service.
 - enabledModules sadece şunlardan seçilebilir: customers, quotes, work_orders, inventory, finance, tracking_link.
-- customFields tipleri sadece şunlar olabilir: text, textarea, number, currency, date, select, boolean.
+- navigation.module sadece "core" veya enabledModules içindeki değerlerden biri olabilir.
+- customFields nesnesi hem "work_orders" hem "customers" dizilerini içermeli; alan type değerleri sadece şunlar olabilir: text, textarea, number, currency, date, select, boolean. ("select" tipinde options dizisi zorunludur.)
 - dashboardWidgets key değerleri sadece şunlar olabilir: stage_count, upcoming_due, open_quotes_total, low_stock_count, monthly_collections.
-- Tüm etiketler sade ve doğal Türkçe olmalı.`;
+- inventoryMode sadece şunlardan biri olabilir: custom_material_list, recipe_bom, parts_consumption, technician_bag.
+- confidence 0.85 ile 0.99 arasında bir sayı olmalı.
+- Tüm label, displayName ve terminology metinleri doğal, sade Türkçe olmalı.`;
+
+function sanitizeKey(raw: unknown, fallback: string): string {
+  if (typeof raw !== "string") return fallback;
+  const map: Record<string, string> = {
+    ç: "c", ğ: "g", ı: "i", İ: "i", ö: "o", ş: "s", ü: "u",
+    Ç: "c", Ğ: "g", Ö: "o", Ş: "s", Ü: "u",
+  };
+  const clean = raw
+    .split("")
+    .map((c) => map[c] ?? c)
+    .join("")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40);
+  return clean.length >= 2 ? clean : fallback;
+}
+
+function sanitizeAiBlueprintCandidate(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const obj = { ...(raw as Record<string, unknown>) };
+  obj.sectorKey = sanitizeKey(obj.sectorKey, "custom_sector");
+  if (Array.isArray(obj.navigation)) {
+    obj.navigation = obj.navigation.map((n, i) =>
+      n && typeof n === "object"
+        ? { ...(n as Record<string, unknown>), key: sanitizeKey((n as Record<string, unknown>).key, `nav_${i + 1}`) }
+        : n
+    );
+  }
+  if (Array.isArray(obj.workflowStages)) {
+    obj.workflowStages = obj.workflowStages.map((s, i) =>
+      s && typeof s === "object"
+        ? { ...(s as Record<string, unknown>), key: sanitizeKey((s as Record<string, unknown>).key, `stage_${i + 1}`), order: i + 1 }
+        : s
+    );
+  }
+  if (obj.customFields && typeof obj.customFields === "object") {
+    const cf = { ...(obj.customFields as Record<string, unknown>) };
+    if (Array.isArray(cf.work_orders)) {
+      cf.work_orders = cf.work_orders.map((f, i) =>
+        f && typeof f === "object"
+          ? { ...(f as Record<string, unknown>), key: sanitizeKey((f as Record<string, unknown>).key, `field_${i + 1}`) }
+          : f
+      );
+    }
+    if (!Array.isArray(cf.customers)) cf.customers = [];
+    obj.customFields = cf;
+  }
+  return obj;
+}
 
 export async function analyzeBusinessSector(
   input: AnalyzeSectorInput,
@@ -146,10 +201,10 @@ export async function analyzeBusinessSector(
       userPrompt: `İşletme Adı: ${input.companyName ?? "Belirtilmedi"}
 Faaliyet Açıklaması: ${input.description}
 Referans Şablon (gerekirse uyarla): ${JSON.stringify(fallbackBlueprint)}`,
-      timeoutMs: 8000,
+      timeoutMs: 18000,
     });
 
-    const parsedRaw = JSON.parse(response.rawJson);
+    const parsedRaw = sanitizeAiBlueprintCandidate(JSON.parse(response.rawJson));
     const validated = workspaceBlueprintSchema.safeParse(parsedRaw);
 
     if (!validated.success) {
