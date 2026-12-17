@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { WorkspaceBlueprint } from "@/core/sector-engine/blueprint.schema";
 import { SectorTemplateMeta } from "@/core/sector-engine/templates";
 
@@ -29,6 +30,8 @@ export function OnboardingWizard({
   const [warnings, setWarnings] = useState<string[]>([]);
   const [newStageLabel, setNewStageLabel] = useState("");
   const [newFieldLabel, setNewFieldLabel] = useState("");
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,6 +105,25 @@ export function OnboardingWizard({
       .filter((_, i) => i !== index)
       .map((s, i) => ({ ...s, order: i + 1 }));
     setBlueprint({ ...blueprint, workflowStages: stages });
+    setSource("MANUAL_EDIT");
+  }
+
+  function handleMoveStage(fromIndex: number, toIndex: number) {
+    if (
+      !blueprint ||
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= blueprint.workflowStages.length ||
+      toIndex >= blueprint.workflowStages.length
+    ) {
+      return;
+    }
+    const next = [...blueprint.workflowStages];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    const reordered = next.map((s, i) => ({ ...s, order: i + 1 }));
+    setBlueprint({ ...blueprint, workflowStages: reordered });
     setSource("MANUAL_EDIT");
   }
 
@@ -404,37 +426,107 @@ export function OnboardingWizard({
             {/* Editable Stages & Custom Fields */}
             <div className="lg:col-span-8 space-y-5">
               <div className="rounded-xl border hairline bg-white p-5 space-y-3">
-                <div className="text-[13px] font-semibold text-[#141413]">
-                  İş / Üretim Aşamaları (Düzenlenebilir)
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[13px] font-semibold text-[#141413]">
+                    İş / Üretim Aşamaları (Düzenlenebilir)
+                  </div>
+                  <span className="text-[11px] text-[#78716C]">
+                    Sıralamak için tutamaçtan sürükle veya okları kullan
+                  </span>
                 </div>
                 <div className="space-y-2">
-                  {blueprint.workflowStages.map((stage, idx) => (
-                    <div key={stage.key} className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono text-[#78716C] w-5">
-                        {idx + 1}.
-                      </span>
-                      <input
-                        type="text"
-                        value={stage.label}
-                        onChange={(e) => handleRenameStage(idx, e.target.value)}
-                        className="flex-1 rounded-md border hairline px-3 py-1.5 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
-                      />
-                      {stage.triggersStockDeduction && (
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-[#0F3D2E]/10 text-[#0F3D2E] font-medium whitespace-nowrap">
-                          Stok Düşer
-                        </span>
-                      )}
-                      {blueprint.workflowStages.length > 2 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveStage(idx)}
-                          className="text-[11px] text-[#78716C] hover:text-[#C2592B] px-2 cursor-pointer"
+                  {blueprint.workflowStages.map((stage, idx) => {
+                    const isDragging = dragIndex === idx;
+                    const isDragOver = dragOverIndex === idx && dragIndex !== idx;
+                    return (
+                      <div
+                        key={stage.key}
+                        draggable
+                        onDragStart={(e) => {
+                          setDragIndex(idx);
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", String(idx));
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                          if (dragOverIndex !== idx) setDragOverIndex(idx);
+                        }}
+                        onDragLeave={() => {
+                          if (dragOverIndex === idx) setDragOverIndex(null);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (dragIndex !== null && dragIndex !== idx) {
+                            handleMoveStage(dragIndex, idx);
+                          }
+                          setDragIndex(null);
+                          setDragOverIndex(null);
+                        }}
+                        onDragEnd={() => {
+                          setDragIndex(null);
+                          setDragOverIndex(null);
+                        }}
+                        className={`flex items-center gap-2 rounded-lg p-1 -mx-1 transition ${
+                          isDragging
+                            ? "opacity-45 bg-[#FAF9F6]"
+                            : isDragOver
+                              ? "bg-[#0F3D2E]/8 ring-1 ring-[#0F3D2E]/40"
+                              : ""
+                        }`}
+                      >
+                        <span
+                          title="Sürükleyerek sırayı değiştir"
+                          className="text-[#A8A29E] hover:text-[#141413] cursor-grab active:cursor-grabbing p-1 shrink-0"
                         >
-                          Sil
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                          <GripVertical className="w-4 h-4" />
+                        </span>
+                        <span className="text-[11px] font-mono text-[#78716C] w-5 shrink-0">
+                          {idx + 1}.
+                        </span>
+                        <input
+                          type="text"
+                          value={stage.label}
+                          onChange={(e) => handleRenameStage(idx, e.target.value)}
+                          className="flex-1 rounded-md border hairline bg-white px-3 py-1.5 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
+                        />
+                        {stage.triggersStockDeduction && (
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-[#0F3D2E]/10 text-[#0F3D2E] font-medium whitespace-nowrap">
+                            Stok Düşer
+                          </span>
+                        )}
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => handleMoveStage(idx, idx - 1)}
+                            title="Yukarı taşı"
+                            className="p-1 rounded text-[#78716C] hover:text-[#141413] hover:bg-[#FAF9F6] disabled:opacity-30 cursor-pointer"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === blueprint.workflowStages.length - 1}
+                            onClick={() => handleMoveStage(idx, idx + 1)}
+                            title="Aşağı taşı"
+                            className="p-1 rounded text-[#78716C] hover:text-[#141413] hover:bg-[#FAF9F6] disabled:opacity-30 cursor-pointer"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        {blueprint.workflowStages.length > 2 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveStage(idx)}
+                            className="text-[11px] text-[#78716C] hover:text-[#C2592B] px-2 cursor-pointer"
+                          >
+                            Sil
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="flex gap-2 pt-2">
