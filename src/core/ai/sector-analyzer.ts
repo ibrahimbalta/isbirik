@@ -73,6 +73,54 @@ const KEYWORD_RULES: { key: PilotSectorKey; words: string[] }[] = [
     words: ["kombi", "tesisat", "klima", "petek", "beyaz eşya", "teknisyen", "saha", "arıza", "ariza"],
   },
   {
+    key: "cnc_laser_machining",
+    words: ["cnc", "fiber lazer", "lazer kesim", "abkant", "büküm", "bukum", "torna", "dxf", "fason kesim"],
+  },
+  {
+    key: "aluminum_railings_shutter",
+    words: ["kepenk", "pergola", "bioklimatik", "küpeşte", "kupeste", "korkuluk", "giyotin", "seksiyonel"],
+  },
+  {
+    key: "upholstery_curtain_workshop",
+    words: ["koltuk döşeme", "doseme", "döşeme", "sünger", "sunger", "fon perde", "tül perde", "perdeci", "kartela"],
+  },
+  {
+    key: "wedding_dress_tailor",
+    words: ["gelinlik", "nişanlık", "abiye", "moda evi", "prova", "özel dikim", "terzi", "kına"],
+  },
+  {
+    key: "auto_detailing_wrapping",
+    words: ["ppf", "seramik kaplama", "cam filmi", "oto kuaför", "detailing", "pasta cila", "folyo kaplama"],
+  },
+  {
+    key: "elevator_maintenance",
+    words: ["asansör", "asansor", "kırmızı etiket", "yeşil etiket", "bina bakım", "revizyon"],
+  },
+  {
+    key: "security_camera_alarm",
+    words: ["güvenlik kamerası", "kamera", "cctv", "nvr", "alarm", "bariyer", "kartlı geçiş", "yangın algılama"],
+  },
+  {
+    key: "pest_control_cleaning",
+    words: ["ilaçlama", "ilaclama", "haşere", "dezenfeksiyon", "kurumsal temizlik", "ofis temizlik", "temizlik şirketi"],
+  },
+  {
+    key: "solar_energy_epc",
+    words: ["ges", "güneş paneli", "gunes paneli", "inverter", "ısı pompası", "isi pompasi", "kwp", "çağrı mektubu"],
+  },
+  {
+    key: "landscaping_pool",
+    words: ["peyzaj", "bahçe", "bahce", "havuz", "otomatik sulama", "rulo çim", "yüzme havuzu"],
+  },
+  {
+    key: "dental_lab_prosthetics",
+    words: ["diş protez", "dis protez", "zirkonyum", "diş laboratuvarı", "implant", "cad/cam", "lamina", "diş hekimi"],
+  },
+  {
+    key: "photography_production",
+    words: ["fotoğraf", "fotograf", "prodüksiyon", "video çekim", "düğün çekim", "stüdyo", "albüm", "drone"],
+  },
+  {
     key: "furniture_manufacturing",
     words: ["mobilya", "marangoz", "mutfak", "dolap", "gardırop", "gardirop", "mdf", "ahşap", "ahsap", "kesim", "bantlama"],
   },

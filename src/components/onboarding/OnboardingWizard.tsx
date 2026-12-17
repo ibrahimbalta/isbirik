@@ -233,8 +233,13 @@ export function OnboardingWizard({
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              {["Tümü", "İmalat & Atölye", "Servis & Saha", "İnşaat & Taahhüt"].map(
-                (cat) => (
+              {[
+                "Tümü",
+                "İmalat & Atölye",
+                "Servis & Saha",
+                "İnşaat & Taahhüt",
+                "Özel Hizmet & Sağlık",
+              ].map((cat) => (
                   <button
                     key={cat}
                     type="button"
@@ -254,8 +259,8 @@ export function OnboardingWizard({
               type="text"
               value={sectorSearch}
               onChange={(e) => setSectorSearch(e.target.value)}
-              placeholder="Sektör ara (örn. pimapen, matbaa, halı)..."
-              className="sm:w-64 rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px] focus:outline-none focus:border-[#0F3D2E]"
+              placeholder={`24 sektörde ara (örn. lazer, ppf, gelinlik, diş)...`}
+              className="sm:w-72 rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px] focus:outline-none focus:border-[#0F3D2E]"
             />
           </div>
 

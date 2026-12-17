@@ -11,9 +11,9 @@ import {
 import { AiProvider } from "@/core/ai/provider";
 
 describe("Phase 2 — AI Sector Engine & WorkspaceBlueprint Validation", () => {
-  it("validates all 12 sector templates against the strict Zod schema", () => {
+  it("validates all 24 sector templates against the strict Zod schema", () => {
     const templates = getPilotTemplates();
-    expect(templates).toHaveLength(12);
+    expect(templates).toHaveLength(24);
 
     for (const tpl of templates) {
       const parsed = workspaceBlueprintSchema.safeParse(tpl.blueprint);
