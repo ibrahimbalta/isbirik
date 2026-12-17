@@ -77,6 +77,26 @@ interface DynamicWorkspaceShellProps {
   initialMembers: WorkspaceMember[];
 }
 
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  CASH: "Nakit",
+  BANK: "Havale / EFT",
+  CARD: "Kredi Kartı",
+  CHECK: "Çek",
+};
+
+const FINANCE_TYPE_LABELS: Record<string, string> = {
+  COLLECTION: "Tahsilat",
+  PAYMENT: "Ödeme",
+  EXPENSE: "Gider",
+};
+
+const ROLE_SHORT_LABELS: Record<string, string> = {
+  OWNER: "İşletme Sahibi",
+  MANAGER: "Yönetici",
+  STAFF: "Personel",
+  TECHNICIAN: "Usta / Teknisyen",
+};
+
 export function DynamicWorkspaceShell({
   tenantName,
   userFullName,
@@ -351,7 +371,7 @@ export function DynamicWorkspaceShell({
               Paneli Özelleştir
             </Link>
             <span className="hidden sm:inline text-[#78716C]">
-              {userFullName} ({userRole})
+              {userFullName} ({ROLE_SHORT_LABELS[userRole] ?? userRole})
             </span>
             <button
               type="button"
@@ -842,7 +862,7 @@ export function DynamicWorkspaceShell({
             <div className="space-y-4">
               <form
                 onSubmit={handleCreateFinance}
-                className="rounded-xl border hairline bg-white p-5 grid grid-cols-1 sm:grid-cols-4 gap-3"
+                className="rounded-xl border hairline bg-white p-5 grid grid-cols-1 sm:grid-cols-5 gap-3"
               >
                 <select
                   value={newFinance.type}
@@ -854,6 +874,18 @@ export function DynamicWorkspaceShell({
                   <option value="COLLECTION">Tahsilat (+)</option>
                   <option value="PAYMENT">Ödeme (-)</option>
                   <option value="EXPENSE">Gider (-)</option>
+                </select>
+                <select
+                  value={newFinance.method}
+                  onChange={(e) =>
+                    setNewFinance({ ...newFinance, method: e.target.value })
+                  }
+                  className="rounded-md border hairline bg-white px-3 py-2 text-[13px]"
+                >
+                  <option value="CASH">Nakit</option>
+                  <option value="BANK">Havale / EFT</option>
+                  <option value="CARD">Kredi Kartı</option>
+                  <option value="CHECK">Çek</option>
                 </select>
                 <input
                   required
@@ -896,12 +928,16 @@ export function DynamicWorkspaceShell({
                     key={f.id}
                     className="px-5 py-3.5 flex items-center justify-between text-[13px]"
                   >
-                    <div>
-                      <span className="font-medium">
-                        {f.description || f.type}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-[#141413]">
+                        {f.description || FINANCE_TYPE_LABELS[f.type] || f.type}
                       </span>
-                      <span className="ml-2 text-[11px] text-[#78716C]">
-                        {f.method}
+                      <span className="text-[11px] px-2 py-0.5 rounded bg-[#FAF9F6] border hairline text-[#57534E]">
+                        {FINANCE_TYPE_LABELS[f.type] ?? f.type} ·{" "}
+                        {PAYMENT_METHOD_LABELS[f.method] ?? f.method}
+                      </span>
+                      <span className="text-[11px] text-[#78716C] tabular">
+                        {new Date(f.entryDate).toLocaleDateString("tr-TR")}
                       </span>
                     </div>
                     <span

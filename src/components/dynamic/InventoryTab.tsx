@@ -15,6 +15,13 @@ interface InventoryTabProps {
   onNotify: (msg: string) => void;
 }
 
+const KIND_LABELS: Record<string, string> = {
+  PRODUCT: "Mamul Ürün",
+  RAW_MATERIAL: "Hammadde",
+  PART: "Yedek Parça",
+  SERVICE: "Hizmet",
+};
+
 export function InventoryTab({
   catalogLabel,
   catalog,
@@ -240,7 +247,7 @@ export function InventoryTab({
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-[#141413]">{item.name}</span>
                 <span className="text-[11px] px-2 py-0.5 rounded bg-[#FAF9F6] border hairline text-[#78716C]">
-                  {item.kind}
+                  {KIND_LABELS[item.kind] ?? item.kind}
                 </span>
               </div>
               {item.recipes && item.recipes.length > 0 && (
