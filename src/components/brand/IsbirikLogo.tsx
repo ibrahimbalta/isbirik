@@ -13,7 +13,6 @@ export function IsbirikLogo({
 }: IsbirikLogoProps) {
   const isDark = variant === "dark";
 
-  const primaryFill = isDark ? "#FAF9F6" : "#0F3D2E";
   const secondaryFill = isDark ? "#D6D3CD" : "#1B5E48";
   const copperFill = "#C2592B";
   const copperHighlight = "#DF7443";
