@@ -83,35 +83,25 @@ export function IsbirikLogo({
       </svg>
 
       {showWordmark && (
-        <span className="inline-flex flex-col leading-none">
+        <span className="inline-flex flex-col justify-center">
           <span
-            className="inline-flex items-baseline text-[25px] tracking-[-0.04em]"
+            className="inline-flex items-baseline text-[22px] font-extrabold tracking-[-0.035em] leading-[1.15]"
+            style={{ color: isDark ? "#FAF9F6" : "#141413" }}
             aria-label="İşbirik"
           >
-            <span
-              className="font-extrabold inline-flex items-baseline"
-              style={{ color: primaryFill }}
-            >
-              <span className="relative inline-block">
-                I
-                <span
-                  className="absolute -top-[3px] left-1/2 -translate-x-1/2 w-[5.5px] h-[5.5px] rotate-45 rounded-[1px]"
-                  style={{ backgroundColor: copperFill }}
-                  aria-hidden="true"
-                />
-              </span>
-              ş
+            <span className="relative inline-block">
+              I
+              <span
+                className="absolute -top-[1px] left-1/2 -translate-x-1/2 w-[4.5px] h-[4.5px] rounded-full"
+                style={{ backgroundColor: copperFill }}
+                aria-hidden="true"
+              />
             </span>
-            <span
-              className="font-bold"
-              style={{ color: isDark ? "#E7E5E4" : "#141413" }}
-            >
-              birik
-            </span>
+            <span>şbirik</span>
           </span>
           <span
-            className="text-[11.5px] font-medium tracking-[0.005em] mt-1"
-            style={{ color: isDark ? "#A8A29E" : "#57534E" }}
+            className="text-[11px] font-medium tracking-[0.01em] leading-none mt-1"
+            style={{ color: isDark ? "#A8A29E" : "#6B6660" }}
           >
             İşinizi basitçe yönetin
           </span>
