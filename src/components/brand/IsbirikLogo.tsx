@@ -37,13 +37,13 @@ export function IsbirikLogo({
         <span className="inline-flex flex-col justify-center">
           <span
             className="text-[24px] font-extrabold tracking-[-0.04em] leading-[1.08]"
-            style={{ color: isDark ? "#FAF9F6" : "#141413" }}
+            style={{ color: isDark ? "#FAF9F6" : "#0F3D2E" }}
           >
             İşbirik
           </span>
           <span
-            className="text-[11.5px] font-medium tracking-[0.005em] leading-none mt-1"
-            style={{ color: isDark ? "#A8A29E" : "#6B6660" }}
+            className="text-[11.5px] font-semibold tracking-[0.005em] leading-none mt-1"
+            style={{ color: isDark ? "#DF7443" : "#C2592B" }}
           >
             İşinizi basitçe yönetin
           </span>
