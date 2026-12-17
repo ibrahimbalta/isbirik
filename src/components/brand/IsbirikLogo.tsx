@@ -42,8 +42,8 @@ export function IsbirikLogo({
           >
             {/* Custom tall capital capsule İ matching the emblem's signature dot + pill */}
             <svg
-              className="w-[8.5px] h-[25px] mr-[2px] shrink-0 translate-y-[1px]"
-              viewBox="0 0 12 34"
+              className="w-[6px] h-[25px] mr-[0.5px] shrink-0 translate-y-[1px]"
+              viewBox="2 0 8 34"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
