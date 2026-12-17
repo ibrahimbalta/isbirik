@@ -4,17 +4,28 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   BarChart3,
+  BellRing,
   CalendarDays,
+  ClipboardList,
+  Clock,
   DatabaseBackup,
+  FileText,
+  Layers,
   LayoutDashboard,
   Menu,
+  Package,
+  Plus,
   Search,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
+  TrendingUp,
   Truck,
+  Users,
   Wallet,
   X,
 } from "lucide-react";
@@ -155,6 +166,9 @@ export function DynamicWorkspaceShell({
   const [members, setMembers] = useState(initialMembers);
   const [customRecords, setCustomRecords] = useState(initialCustomRecords);
   const [workOrderSearch, setWorkOrderSearch] = useState("");
+  const [showNewOrderForm, setShowNewOrderForm] = useState(
+    initialWorkOrders.length === 0
+  );
   const [clearingDemo, setClearingDemo] = useState(false);
   const [draggingWorkOrderId, setDraggingWorkOrderId] = useState<string | null>(
     null
@@ -298,6 +312,7 @@ export function DynamicWorkspaceShell({
       linkedRecordId: "",
       customData: {},
     }));
+    setShowNewOrderForm(false);
     notify(`${blueprint.terminology.workOrder} oluşturuldu.`);
   }
 
@@ -493,6 +508,7 @@ export function DynamicWorkspaceShell({
       title: prefill.titleHint ?? prev.title,
     }));
     setActiveNav("work_orders");
+    setShowNewOrderForm(true);
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -516,22 +532,98 @@ export function DynamicWorkspaceShell({
     );
   });
 
+  const NAV_ICON_MAP: Record<string, React.ReactNode> = {
+    dashboard: <LayoutDashboard className="w-4 h-4 shrink-0" />,
+    customers: <Users className="w-4 h-4 shrink-0" />,
+    quotes: <FileText className="w-4 h-4 shrink-0" />,
+    work_orders: <ClipboardList className="w-4 h-4 shrink-0" />,
+    inventory: <Package className="w-4 h-4 shrink-0" />,
+    finance: <Wallet className="w-4 h-4 shrink-0" />,
+  };
+
+  const NAV_COUNT_MAP: Record<string, number | undefined> = {
+    customers: customers.length,
+    quotes: quotes.length,
+    work_orders: workOrders.length,
+    inventory: catalog.length,
+  };
+
+  const KPI_THEMES = [
+    {
+      borderTop: "border-t-[#0F3D2E]",
+      iconBg: "bg-[#0F3D2E]/10 text-[#0F3D2E]",
+      valueColor: "text-[#0F3D2E]",
+      icon: <ClipboardList className="w-4 h-4" />,
+    },
+    {
+      borderTop: "border-t-[#0284C7]",
+      iconBg: "bg-sky-50 text-sky-700",
+      valueColor: "text-[#141413]",
+      icon: <Clock className="w-4 h-4" />,
+    },
+    {
+      borderTop: "border-t-[#D97706]",
+      iconBg: "bg-amber-50 text-amber-700",
+      valueColor: "text-[#141413]",
+      icon: <FileText className="w-4 h-4" />,
+    },
+    {
+      borderTop: "border-t-[#C2592B]",
+      iconBg: "bg-[#C2592B]/12 text-[#C2592B]",
+      valueColor: "text-[#C2592B]",
+      icon: <TrendingUp className="w-4 h-4" />,
+    },
+  ];
+
+  const STAGE_THEMES = [
+    {
+      topBar: "bg-sky-500",
+      headerBg: "bg-sky-50/70",
+      badge: "bg-sky-100 text-sky-800",
+      cardAccent: "border-l-sky-500",
+    },
+    {
+      topBar: "bg-amber-500",
+      headerBg: "bg-amber-50/70",
+      badge: "bg-amber-100 text-amber-800",
+      cardAccent: "border-l-amber-500",
+    },
+    {
+      topBar: "bg-teal-600",
+      headerBg: "bg-teal-50/70",
+      badge: "bg-teal-100 text-teal-800",
+      cardAccent: "border-l-teal-600",
+    },
+    {
+      topBar: "bg-[#C2592B]",
+      headerBg: "bg-orange-50/70",
+      badge: "bg-[#C2592B]/15 text-[#C2592B]",
+      cardAccent: "border-l-[#C2592B]",
+    },
+    {
+      topBar: "bg-[#0F3D2E]",
+      headerBg: "bg-emerald-50/70",
+      badge: "bg-[#0F3D2E]/12 text-[#0F3D2E]",
+      cardAccent: "border-l-[#0F3D2E]",
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#141413] flex flex-col">
+    <div className="min-h-screen bg-[#F5F3EE] text-[#141413] flex flex-col">
       {/* Topbar */}
-      <header className="sticky top-0 z-30 border-b hairline bg-white">
+      <header className="sticky top-0 z-30 border-b hairline bg-white/95 backdrop-blur-sm shadow-[0_1px_8px_rgba(20,20,19,0.04)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <IsbirikLogo variant="light" />
-            <span className="hidden sm:inline-block text-[12px] px-2.5 py-0.5 rounded bg-[#EAE7DF] text-[#57534E] font-medium">
+            <span className="hidden sm:inline-block text-[12px] px-2.5 py-1 rounded-md bg-[#0F3D2E]/8 text-[#0F3D2E] font-semibold">
               {tenantName}
             </span>
-            <span className="hidden md:inline-block text-[11px] text-[#78716C]">
-              {blueprint.displayName} · v{configVersion}
+            <span className="hidden md:inline-block text-[11.5px] text-[#78716C]">
+              {blueprint.displayName}
             </span>
           </div>
 
-          <div className="flex items-center gap-3 text-[12px]">
+          <div className="flex items-center gap-2.5 text-[12px]">
             {isSuperAdmin && (
               <Link
                 href="/admin"
@@ -543,17 +635,21 @@ export function DynamicWorkspaceShell({
             )}
             <Link
               href="/onboarding"
-              className="px-2.5 py-1.5 rounded-md border hairline hover:bg-[#FAF9F6] text-[#57534E]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border hairline bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#141413] font-medium"
             >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#0F3D2E]" />
               Paneli Özelleştir
             </Link>
-            <span className="hidden sm:inline text-[#78716C]">
-              {userFullName} ({ROLE_SHORT_LABELS[userRole] ?? userRole})
+            <span className="hidden sm:inline text-[#57534E] font-medium">
+              {userFullName}{" "}
+              <span className="text-[#78716C] font-normal">
+                ({ROLE_SHORT_LABELS[userRole] ?? userRole})
+              </span>
             </span>
             <button
               type="button"
               onClick={handleLogout}
-              className="text-[#C2592B] font-medium hover:underline cursor-pointer"
+              className="px-2.5 py-1.5 rounded-md text-[#C2592B] hover:bg-[#C2592B]/10 font-medium cursor-pointer transition"
             >
               Çıkış
             </button>
@@ -564,26 +660,43 @@ export function DynamicWorkspaceShell({
       {/* Main Dynamic Layout */}
       <div className="max-w-7xl w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12">
         {/* Dynamic Sidebar (Desktop) */}
-        <aside className="hidden lg:block lg:col-span-3 xl:col-span-2 border-r hairline bg-[#FCFBFA] p-4 space-y-5">
+        <aside className="hidden lg:block lg:col-span-3 xl:col-span-2 border-r hairline bg-white p-4 space-y-5">
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A8A29E] px-2.5 mb-2">
+            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#78716C] px-2.5 mb-2">
               Sektör Menüsü
             </div>
             <nav className="flex flex-col gap-1 text-[13px]">
               {blueprint.navigation.map((item) => {
                 const active = activeNav === item.key;
+                const count = NAV_COUNT_MAP[item.key];
                 return (
                   <button
                     key={item.key}
                     type="button"
                     onClick={() => setActiveNav(item.key)}
-                    className={`px-3 py-2 rounded-md text-left whitespace-nowrap flex items-center justify-between transition cursor-pointer ${
+                    className={`px-3 py-2 rounded-lg text-left whitespace-nowrap flex items-center justify-between gap-2 transition cursor-pointer ${
                       active
-                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                        : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
+                        : "text-[#44403C] hover:bg-[#F5F3EE] hover:text-[#141413]"
                     }`}
                   >
-                    <span>{item.label}</span>
+                    <span className="flex items-center gap-2.5 truncate">
+                      <span className={active ? "text-[#86EFAC]" : "text-[#78716C]"}>
+                        {NAV_ICON_MAP[item.key] ?? <Layers className="w-4 h-4 shrink-0" />}
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {count !== undefined && count > 0 && (
+                      <span
+                        className={`text-[10.5px] px-1.5 py-0.5 rounded-full tabular font-semibold ${
+                          active
+                            ? "bg-white/15 text-white"
+                            : "bg-[#F5F3EE] text-[#57534E]"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -592,7 +705,7 @@ export function DynamicWorkspaceShell({
 
           {customEntities.length > 0 && (
             <div className="pt-4 border-t hairline">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C2592B] px-2.5 mb-2">
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#C2592B] px-2.5 mb-2">
                 Sektöre Özel ERP
               </div>
               <nav className="flex flex-col gap-1 text-[13px]">
@@ -607,16 +720,25 @@ export function DynamicWorkspaceShell({
                       key={ent.key}
                       type="button"
                       onClick={() => setActiveNav(navKey)}
-                      className={`px-3 py-2 rounded-md text-left flex items-center justify-between transition cursor-pointer ${
+                      className={`px-3 py-2 rounded-lg text-left flex items-center justify-between gap-2 transition cursor-pointer ${
                         active
-                          ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                          : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                          ? "bg-[#C2592B] text-white font-semibold shadow-sm"
+                          : "text-[#44403C] hover:bg-orange-50/70 hover:text-[#141413]"
                       }`}
                     >
-                      <span className="truncate">{ent.label}</span>
+                      <span className="flex items-center gap-2 truncate">
+                        <Layers
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            active ? "text-orange-100" : "text-[#C2592B]"
+                          }`}
+                        />
+                        <span className="truncate">{ent.label}</span>
+                      </span>
                       <span
-                        className={`text-[10.5px] tabular ${
-                          active ? "text-[#FAF9F6]/80" : "text-[#78716C]"
+                        className={`text-[10.5px] px-1.5 py-0.5 rounded-full tabular font-semibold ${
+                          active
+                            ? "bg-white/20 text-white"
+                            : "bg-orange-50 text-[#C2592B]"
                         }`}
                       >
                         {count}
@@ -629,20 +751,24 @@ export function DynamicWorkspaceShell({
           )}
 
           <div className="pt-4 border-t hairline">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A8A29E] px-2.5 mb-2">
+            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#78716C] px-2.5 mb-2">
               Planlama & Yönetim
             </div>
             <nav className="flex flex-col gap-1 text-[13px]">
               <button
                 type="button"
                 onClick={() => setActiveNav("calendar")}
-                className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                className={`px-3 py-2 rounded-lg text-left flex items-center gap-2.5 transition cursor-pointer ${
                   activeNav === "calendar"
-                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                    : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
+                    : "text-[#44403C] hover:bg-[#F5F3EE]"
                 }`}
               >
-                <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                <CalendarDays
+                  className={`w-4 h-4 shrink-0 ${
+                    activeNav === "calendar" ? "text-[#86EFAC]" : "text-sky-600"
+                  }`}
+                />
                 <span>Takvim</span>
               </button>
 
@@ -650,13 +776,17 @@ export function DynamicWorkspaceShell({
                 <button
                   type="button"
                   onClick={() => setActiveNav("suppliers")}
-                  className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                  className={`px-3 py-2 rounded-lg text-left flex items-center gap-2.5 transition cursor-pointer ${
                     activeNav === "suppliers"
-                      ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                      : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                      ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
+                      : "text-[#44403C] hover:bg-[#F5F3EE]"
                   }`}
                 >
-                  <Truck className="w-3.5 h-3.5 shrink-0" />
+                  <Truck
+                    className={`w-4 h-4 shrink-0 ${
+                      activeNav === "suppliers" ? "text-[#86EFAC]" : "text-amber-600"
+                    }`}
+                  />
                   <span>Tedarikçiler</span>
                 </button>
               )}
@@ -664,26 +794,37 @@ export function DynamicWorkspaceShell({
               <button
                 type="button"
                 onClick={() => setActiveNav("analytics")}
-                className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                className={`px-3 py-2 rounded-lg text-left flex items-center gap-2.5 transition cursor-pointer ${
                   activeNav === "analytics"
-                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                    : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
+                    : "text-[#44403C] hover:bg-[#F5F3EE]"
                 }`}
               >
-                <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+                <BarChart3
+                  className={`w-4 h-4 shrink-0 ${
+                    activeNav === "analytics" ? "text-[#86EFAC]" : "text-teal-600"
+                  }`}
+                />
                 <span>Analiz & Rapor</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveNav("reminders")}
-                className={`px-3 py-2 rounded-md text-left flex items-center justify-between transition cursor-pointer ${
+                className={`px-3 py-2 rounded-lg text-left flex items-center justify-between transition cursor-pointer ${
                   activeNav === "reminders"
-                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                    : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
+                    : "text-[#44403C] hover:bg-[#F5F3EE]"
                 }`}
               >
-                <span>Bakım & Hatırlatma</span>
+                <span className="flex items-center gap-2.5">
+                  <BellRing
+                    className={`w-4 h-4 shrink-0 ${
+                      activeNav === "reminders" ? "text-[#86EFAC]" : "text-[#C2592B]"
+                    }`}
+                  />
+                  <span>Hatırlatmalar</span>
+                </span>
                 {pendingRemindersCount > 0 && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#C2592B] text-white font-semibold">
                     {pendingRemindersCount}
@@ -696,38 +837,51 @@ export function DynamicWorkspaceShell({
                   <button
                     type="button"
                     onClick={() => setActiveNav("backup")}
-                    className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                    className={`px-3 py-2 rounded-lg text-left flex items-center gap-2.5 transition cursor-pointer ${
                       activeNav === "backup"
-                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                        : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
+                        : "text-[#44403C] hover:bg-[#F5F3EE]"
                     }`}
                   >
-                    <DatabaseBackup className="w-3.5 h-3.5 shrink-0" />
+                    <DatabaseBackup
+                      className={`w-4 h-4 shrink-0 ${
+                        activeNav === "backup" ? "text-[#86EFAC]" : "text-emerald-700"
+                      }`}
+                    />
                     <span>Yedekleme</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setActiveNav("team")}
-                    className={`px-3 py-2 rounded-md text-left flex items-center justify-between transition cursor-pointer ${
+                    className={`px-3 py-2 rounded-lg text-left flex items-center gap-2.5 transition cursor-pointer ${
                       activeNav === "team"
-                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                        : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
+                        : "text-[#44403C] hover:bg-[#F5F3EE]"
                     }`}
                   >
+                    <Users
+                      className={`w-4 h-4 shrink-0 ${
+                        activeNav === "team" ? "text-[#86EFAC]" : "text-indigo-600"
+                      }`}
+                    />
                     <span>Ekip & Yetkiler</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setActiveNav("settings")}
-                    className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                    className={`px-3 py-2 rounded-lg text-left flex items-center gap-2.5 transition cursor-pointer ${
                       activeNav === "settings"
-                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                        : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
+                        : "text-[#44403C] hover:bg-[#F5F3EE]"
                     }`}
                   >
-                    <Settings className="w-3.5 h-3.5 shrink-0" />
+                    <Settings
+                      className={`w-4 h-4 shrink-0 ${
+                        activeNav === "settings" ? "text-[#86EFAC]" : "text-[#78716C]"
+                      }`}
+                    />
                     <span>Ayarlar & Paket</span>
                   </button>
                 </>
@@ -779,61 +933,116 @@ export function DynamicWorkspaceShell({
             </div>
           )}
 
-          {/* Overdue / Upcoming Due / Receivable Alert Strip */}
-          {(overdueOrders.length > 0 ||
-            dueSoonOrders.length > 0 ||
-            totalReceivable > 0) && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border hairline bg-white px-4 py-3 text-[12.5px]">
-              <div className="flex flex-wrap items-center gap-3">
+          {/* Executive Workspace Header & Quick Action Strip */}
+          <div className="rounded-2xl bg-gradient-to-r from-[#0F3D2E] via-[#134B39] to-[#1A5D47] text-[#FAF9F6] p-5 sm:p-6 shadow-[0_12px_32px_-16px_rgba(15,61,46,0.45)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-2 text-[11px] font-medium text-[#A7F3D0]">
+                <span className="w-2 h-2 rounded-full bg-[#34D399]" />
+                <span>{blueprint.displayName}</span>
+                <span className="opacity-50">·</span>
+                <span className="opacity-80">v{configVersion} · {workOrders.length} kayıt</span>
+              </div>
+              <h1 className="text-[20px] sm:text-[22px] font-bold tracking-[-0.02em]">
+                {tenantName} — Yönetim Paneli
+              </h1>
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11.5px]">
                 {overdueOrders.length > 0 && (
-                  <span className="px-2.5 py-1 rounded-md bg-[#C2592B]/12 text-[#C2592B] font-semibold">
-                    Geciken Termin: {overdueOrders.length} iş
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#C2592B] text-white font-semibold">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    Geciken Termin: {overdueOrders.length}
                   </span>
                 )}
                 {dueSoonOrders.length > 0 && (
-                  <span className="px-2.5 py-1 rounded-md bg-[#0F3D2E]/10 text-[#0F3D2E] font-medium">
-                    7 Gün İçinde Teslim: {dueSoonOrders.length} iş
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 text-white font-medium">
+                    <Clock className="w-3.5 h-3.5" />
+                    7 Gün İçinde Teslim: {dueSoonOrders.length}
                   </span>
                 )}
+                {totalReceivable > 0 && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/30 text-amber-100 font-medium tabular">
+                    Kalan Alacak:{" "}
+                    <strong className="text-white">
+                      ₺{totalReceivable.toLocaleString("tr-TR")}
+                    </strong>
+                  </span>
+                )}
+                {overdueOrders.length === 0 &&
+                  dueSoonOrders.length === 0 &&
+                  totalReceivable === 0 && (
+                    <span className="text-emerald-100/85">
+                      Tüm işleriniz ve tahsilatlarınız yolunda görünüyor.
+                    </span>
+                  )}
               </div>
-              {totalReceivable > 0 && (
-                <div className="text-[#57534E]">
-                  Toplam Kalan Alacak:{" "}
-                  <strong className="text-[#C2592B] tabular">
-                    ₺{totalReceivable.toLocaleString("tr-TR")}
-                  </strong>
-                </div>
-              )}
             </div>
-          )}
 
-          {/* Dynamic KPI Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 border hairline rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E2DC] bg-white">
-            {blueprint.dashboardWidgets.map((w, idx) => (
-              <div key={`${w.key}-${idx}`} className="p-4">
-                <div className="text-[11px] text-[#78716C]">{w.label}</div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveNav("work_orders");
+                  setShowNewOrderForm((v) => !v);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#C2592B] hover:bg-[#D16434] text-white text-[13px] font-semibold shadow-sm transition cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Yeni {blueprint.terminology.workOrder}
+              </button>
+            </div>
+          </div>
+
+          {/* Colorful Icon-Rich KPI Stat Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {blueprint.dashboardWidgets.map((w, idx) => {
+              const theme = KPI_THEMES[idx % KPI_THEMES.length];
+              const isAlert = w.key === "low_stock_count";
+              return (
                 <div
-                  className={`text-[22px] font-semibold tabular mt-1 ${
-                    w.key === "low_stock_count"
-                      ? "text-[#C2592B]"
-                      : "text-[#141413]"
-                  }`}
+                  key={`${w.key}-${idx}`}
+                  className={`rounded-xl border hairline border-t-[3px] ${theme.borderTop} bg-white p-4 shadow-[0_2px_10px_rgba(20,20,19,0.03)] hover:shadow-[0_6px_18px_rgba(20,20,19,0.06)] transition`}
                 >
-                  {computeWidgetValue(w)}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-medium text-[#57534E]">
+                      {w.label}
+                    </span>
+                    <span
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${theme.iconBg}`}
+                    >
+                      {theme.icon}
+                    </span>
+                  </div>
+                  <div
+                    className={`text-[24px] font-extrabold tabular mt-2 tracking-[-0.02em] ${
+                      isAlert ? "text-[#C2592B]" : theme.valueColor
+                    }`}
+                  >
+                    {computeWidgetValue(w)}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* DASHBOARD / WORK ORDERS VIEW */}
           {(activeNav === "dashboard" || activeNav === "work_orders") && (
-            <div className="space-y-6">
+            <div className="space-y-5">
+              {showNewOrderForm && (
               <form
                 onSubmit={handleCreateWorkOrder}
-                className="rounded-xl border hairline bg-white p-5 space-y-4"
+                className="rounded-xl border-2 border-[#0F3D2E]/20 bg-white p-5 space-y-4 shadow-sm"
               >
-                <div className="text-[14px] font-semibold text-[#141413]">
-                  Yeni {blueprint.terminology.workOrder}
+                <div className="flex items-center justify-between">
+                  <div className="text-[14px] font-bold text-[#0F3D2E] flex items-center gap-2">
+                    <Plus className="w-4 h-4" />
+                    Yeni {blueprint.terminology.workOrder} Oluştur
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewOrderForm(false)}
+                    className="text-[12px] text-[#78716C] hover:text-[#141413] cursor-pointer"
+                  >
+                    Gizle ✕
+                  </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
                   <div>
@@ -972,6 +1181,7 @@ export function DynamicWorkspaceShell({
                   </button>
                 </div>
               </form>
+              )}
 
               {/* Quick Search Bar for Kanban Work Orders */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -982,22 +1192,30 @@ export function DynamicWorkspaceShell({
                     value={workOrderSearch}
                     onChange={(e) => setWorkOrderSearch(e.target.value)}
                     placeholder="İş no, müşteri, başlık, plaka veya özel alanlarda hızlı ara..."
-                    className="w-full rounded-lg border hairline bg-white pl-9 pr-3 py-2 text-[12.5px] focus:outline-none focus:border-[#0F3D2E]"
+                    className="w-full rounded-lg border hairline bg-white pl-9 pr-3 py-2 text-[12.5px] shadow-[0_1px_4px_rgba(20,20,19,0.03)] focus:outline-none focus:border-[#0F3D2E]"
                   />
                 </div>
-                {workOrderSearch.trim() && (
-                  <div className="text-[12px] text-[#57534E]">
-                    <strong>{filteredWorkOrders.length}</strong> / {workOrders.length} kayıt gösteriliyor
-                  </div>
-                )}
+                <div className="flex items-center gap-3 text-[12px] text-[#57534E]">
+                  {workOrderSearch.trim() && (
+                    <span>
+                      <strong>{filteredWorkOrders.length}</strong> / {workOrders.length} kayıt
+                    </span>
+                  )}
+                  <span className="hidden sm:inline text-[11.5px] text-[#78716C]">
+                    İpucu: Kartları sürükleyerek aşamalar arasında taşıyabilirsiniz.
+                  </span>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
-                {blueprint.workflowStages.map((stage) => {
+                {blueprint.workflowStages.map((stage, stageIdx) => {
                   const stageOrders = filteredWorkOrders.filter(
                     (w) => w.stageKey === stage.key
                   );
                   const isDropTarget = dragOverStageKey === stage.key;
+                  const sTheme = stage.isTerminal
+                    ? STAGE_THEMES[4]
+                    : STAGE_THEMES[stageIdx % 4];
                   return (
                     <div
                       key={stage.key}
@@ -1026,21 +1244,22 @@ export function DynamicWorkspaceShell({
                           handleStageChange(woId, stage.key);
                         }
                       }}
-                      className={`rounded-xl border p-3 space-y-2.5 transition ${
+                      className={`rounded-xl border overflow-hidden flex flex-col transition ${
                         isDropTarget
-                          ? "border-[#0F3D2E] bg-[#0F3D2E]/[0.06] ring-1 ring-[#0F3D2E]/30"
-                          : "hairline bg-white/80"
+                          ? "border-[#0F3D2E] bg-[#0F3D2E]/[0.06] ring-2 ring-[#0F3D2E]/25"
+                          : "hairline bg-white/90 shadow-[0_2px_8px_rgba(20,20,19,0.03)]"
                       }`}
                     >
-                      <div className="flex items-center justify-between pb-2 border-b hairline">
-                        <span className="text-[12px] font-semibold text-[#141413]">
+                      <div className={`h-1 w-full ${sTheme.topBar}`} />
+                      <div className={`px-3 py-2.5 border-b hairline flex items-center justify-between ${sTheme.headerBg}`}>
+                        <span className="text-[12px] font-bold text-[#141413] truncate pr-2">
                           {stage.label}
                         </span>
-                        <span className="text-[11px] tabular text-[#78716C]">
+                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full tabular ${sTheme.badge}`}>
                           {stageOrders.length}
                         </span>
                       </div>
-                      <div className="space-y-2 min-h-[60px]">
+                      <div className="p-2.5 space-y-2.5 min-h-[90px] flex-1">
                         {stageOrders.map((wo) => {
                           const linkedRec = wo.linkedRecordId
                             ? customRecordById.get(wo.linkedRecordId)
@@ -1059,7 +1278,7 @@ export function DynamicWorkspaceShell({
                               setDraggingWorkOrderId(null);
                               setDragOverStageKey(null);
                             }}
-                            className={`p-3 rounded-lg bg-white border hairline space-y-2 cursor-grab active:cursor-grabbing transition ${
+                            className={`p-3 rounded-lg bg-white border hairline border-l-[3px] ${sTheme.cardAccent} space-y-2 cursor-grab active:cursor-grabbing hover:shadow-md transition ${
                               isDragging ? "opacity-45 ring-1 ring-[#0F3D2E]" : ""
                             }`}
                           >
