@@ -32,6 +32,7 @@ import { AnalyticsTab } from "./AnalyticsTab";
 import { BackupTab } from "./BackupTab";
 import { CustomEntityTab, WorkspaceCustomRecord } from "./CustomEntityTab";
 import { SettingsBillingTab, TenantProfileData } from "./SettingsBillingTab";
+import { History360Modal, History360Target } from "./History360Modal";
 
 export interface WorkspaceCustomer {
   id: string;
@@ -155,6 +156,13 @@ export function DynamicWorkspaceShell({
   const [customRecords, setCustomRecords] = useState(initialCustomRecords);
   const [workOrderSearch, setWorkOrderSearch] = useState("");
   const [clearingDemo, setClearingDemo] = useState(false);
+  const [draggingWorkOrderId, setDraggingWorkOrderId] = useState<string | null>(
+    null
+  );
+  const [dragOverStageKey, setDragOverStageKey] = useState<string | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<History360Target | null>(
+    null
+  );
   const [feedback, setFeedback] = useState<string | null>(null);
   const [shareModal, setShareModal] = useState<{
     trackingUrl: string;
@@ -428,6 +436,49 @@ export function DynamicWorkspaceShell({
       : null;
 
   const customRecordById = new Map(customRecords.map((r) => [r.id, r]));
+  const stageLabels = Object.fromEntries(
+    blueprint.workflowStages.map((s) => [s.key, s.label])
+  );
+  const linkedWorkOrderCounts = workOrders.reduce<Record<string, number>>(
+    (acc, w) => {
+      if (w.linkedRecordId) {
+        acc[w.linkedRecordId] = (acc[w.linkedRecordId] ?? 0) + 1;
+      }
+      return acc;
+    },
+    {}
+  );
+
+  function openRecordHistory(rec: WorkspaceCustomRecord) {
+    const ent = customEntities.find((e) => e.key === rec.entityKey);
+    const fieldLabels = Object.fromEntries(
+      (ent?.fields ?? []).map((f) => [f.key, f.label])
+    );
+    setHistoryTarget({
+      type: "record",
+      record: rec,
+      entityLabel: ent?.singularLabel ?? rec.entityKey,
+      fieldLabels,
+    });
+  }
+
+  function handlePrefillNewWorkOrder(prefill: {
+    customerId?: string;
+    linkedRecordId?: string;
+    titleHint?: string;
+  }) {
+    setNewWorkOrder((prev) => ({
+      ...prev,
+      customerId: prefill.customerId ?? prev.customerId,
+      linkedRecordId: prefill.linkedRecordId ?? prev.linkedRecordId,
+      title: prefill.titleHint ?? prev.title,
+    }));
+    setActiveNav("work_orders");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
   const filteredWorkOrders = workOrders.filter((w) => {
     const q = workOrderSearch.trim().toLowerCase();
     if (!q) return true;
@@ -927,10 +978,40 @@ export function DynamicWorkspaceShell({
                   const stageOrders = filteredWorkOrders.filter(
                     (w) => w.stageKey === stage.key
                   );
+                  const isDropTarget = dragOverStageKey === stage.key;
                   return (
                     <div
                       key={stage.key}
-                      className="rounded-xl border hairline bg-white/80 p-3 space-y-2.5"
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        if (dragOverStageKey !== stage.key) {
+                          setDragOverStageKey(stage.key);
+                        }
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverStageKey === stage.key) {
+                          setDragOverStageKey(null);
+                        }
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const woId =
+                          e.dataTransfer.getData("text/plain") ||
+                          draggingWorkOrderId;
+                        setDragOverStageKey(null);
+                        setDraggingWorkOrderId(null);
+                        if (!woId) return;
+                        const current = workOrders.find((w) => w.id === woId);
+                        if (current && current.stageKey !== stage.key) {
+                          handleStageChange(woId, stage.key);
+                        }
+                      }}
+                      className={`rounded-xl border p-3 space-y-2.5 transition ${
+                        isDropTarget
+                          ? "border-[#0F3D2E] bg-[#0F3D2E]/[0.06] ring-1 ring-[#0F3D2E]/30"
+                          : "hairline bg-white/80"
+                      }`}
                     >
                       <div className="flex items-center justify-between pb-2 border-b hairline">
                         <span className="text-[12px] font-semibold text-[#141413]">
@@ -940,15 +1021,28 @@ export function DynamicWorkspaceShell({
                           {stageOrders.length}
                         </span>
                       </div>
-                      <div className="space-y-2">
+                      <div className="space-y-2 min-h-[60px]">
                         {stageOrders.map((wo) => {
                           const linkedRec = wo.linkedRecordId
                             ? customRecordById.get(wo.linkedRecordId)
                             : null;
+                          const isDragging = draggingWorkOrderId === wo.id;
                           return (
                           <div
                             key={wo.id}
-                            className="p-3 rounded-lg bg-white border hairline space-y-2"
+                            draggable
+                            onDragStart={(e) => {
+                              setDraggingWorkOrderId(wo.id);
+                              e.dataTransfer.effectAllowed = "move";
+                              e.dataTransfer.setData("text/plain", wo.id);
+                            }}
+                            onDragEnd={() => {
+                              setDraggingWorkOrderId(null);
+                              setDragOverStageKey(null);
+                            }}
+                            className={`p-3 rounded-lg bg-white border hairline space-y-2 cursor-grab active:cursor-grabbing transition ${
+                              isDragging ? "opacity-45 ring-1 ring-[#0F3D2E]" : ""
+                            }`}
                           >
                             <div className="flex items-center justify-between text-[11px] text-[#78716C]">
                               <span className="font-mono-code">
@@ -965,9 +1059,13 @@ export function DynamicWorkspaceShell({
                               {wo.customer.name}
                             </div>
                             {linkedRec && (
-                              <div className="inline-flex items-center px-2 py-0.5 rounded bg-[#0F3D2E]/10 text-[#0F3D2E] text-[10px] font-medium">
+                              <button
+                                type="button"
+                                onClick={() => openRecordHistory(linkedRec)}
+                                className="inline-flex items-center px-2 py-0.5 rounded bg-[#0F3D2E]/10 hover:bg-[#0F3D2E]/20 text-[#0F3D2E] text-[10px] font-medium cursor-pointer"
+                              >
                                 Bağlı Kayıt: {linkedRec.title}
-                              </div>
+                              </button>
                             )}
                             {/* Sector-Specific Custom Field Badges directly on card */}
                             {blueprint.customFields.work_orders.some(
@@ -1123,23 +1221,42 @@ export function DynamicWorkspaceShell({
                   return (
                     <div
                       key={c.id}
-                      className="px-5 py-3.5 flex items-center justify-between text-[13px]"
+                      className="px-5 py-3.5 flex items-center justify-between gap-3 text-[13px] hover:bg-[#FAF9F6]"
                     >
                       <div>
-                        <span className="font-medium">{c.name}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHistoryTarget({ type: "customer", customer: c })
+                          }
+                          className="font-medium text-[#141413] hover:text-[#0F3D2E] hover:underline cursor-pointer"
+                        >
+                          {c.name}
+                        </button>
                         <span className="ml-3 text-[12px] text-[#78716C] tabular">
                           {c.phone || "—"}
                         </span>
                       </div>
-                      <span
-                        className={`text-[12px] font-semibold tabular ${
-                          custBalance > 0 ? "text-[#C2592B]" : "text-[#0F3D2E]"
-                        }`}
-                      >
-                        {custBalance > 0
-                          ? `Kalan: ₺${custBalance.toLocaleString("tr-TR")}`
-                          : "Bakiye ₺0"}
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`text-[12px] font-semibold tabular ${
+                            custBalance > 0 ? "text-[#C2592B]" : "text-[#0F3D2E]"
+                          }`}
+                        >
+                          {custBalance > 0
+                            ? `Kalan: ₺${custBalance.toLocaleString("tr-TR")}`
+                            : "Bakiye ₺0"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHistoryTarget({ type: "customer", customer: c })
+                          }
+                          className="px-2.5 py-1 rounded border hairline text-[11.5px] font-medium text-[#0F3D2E] hover:bg-white cursor-pointer"
+                        >
+                          360° Geçmiş
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -1318,12 +1435,14 @@ export function DynamicWorkspaceShell({
             <CustomEntityTab
               entity={activeCustomEntity}
               records={customRecords}
+              linkedWorkOrderCounts={linkedWorkOrderCounts}
               onRecordCreated={(rec) =>
                 setCustomRecords([rec, ...customRecords])
               }
               onRecordDeleted={(id) =>
                 setCustomRecords((prev) => prev.filter((r) => r.id !== id))
               }
+              onOpenHistory={openRecordHistory}
               onNotify={notify}
             />
           )}
@@ -1407,6 +1526,19 @@ export function DynamicWorkspaceShell({
           )}
         </main>
       </div>
+
+      {historyTarget && (
+        <History360Modal
+          target={historyTarget}
+          workOrders={workOrders}
+          quotes={quotes}
+          stageLabels={stageLabels}
+          workOrderLabel={blueprint.terminology.workOrder}
+          onClose={() => setHistoryTarget(null)}
+          onSelectWorkOrder={(id) => setSelectedWorkOrderId(id)}
+          onCreateWorkOrderForTarget={handlePrefillNewWorkOrder}
+        />
+      )}
 
       {selectedWorkOrder && (
         <WorkOrderDetailModal

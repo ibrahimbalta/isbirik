@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   WorkspaceCatalogItem,
   WorkspaceCustomer,
@@ -52,7 +53,15 @@ export function QuotesTab({
   const [quantity, setQuantity] = useState(1);
   const [unitPrice, setUnitPrice] = useState(0);
   const [discount, setDiscount] = useState(0);
+  const [vatRate, setVatRate] = useState(20);
+  const [validUntil, setValidUntil] = useState("");
+  const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const previewSubtotal = quantity * unitPrice;
+  const previewTaxable = Math.max(0, previewSubtotal - discount);
+  const previewVat = Math.round(previewTaxable * (vatRate / 100) * 100) / 100;
+  const previewTotal = Math.round((previewTaxable + previewVat) * 100) / 100;
 
   async function handleCreateQuote(e: React.FormEvent) {
     e.preventDefault();
@@ -64,6 +73,9 @@ export function QuotesTab({
         body: JSON.stringify({
           customerId,
           discount,
+          vatRate,
+          validUntil: validUntil || undefined,
+          notes: notes.trim() || undefined,
           lines: [
             {
               catalogItemId: catalogItemId || undefined,
@@ -105,6 +117,8 @@ export function QuotesTab({
       setQuantity(1);
       setUnitPrice(0);
       setDiscount(0);
+      setValidUntil("");
+      setNotes("");
       onNotify(`${quoteLabel} oluşturuldu.`);
     } finally {
       setSubmitting(false);
@@ -242,21 +256,57 @@ export function QuotesTab({
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-3 text-[12px] text-[#57534E]">
-            <label className="flex items-center gap-1.5">
-              <span>İndirim (₺):</span>
-              <input
-                type="number"
-                min={0}
-                value={discount}
-                onChange={(e) => setDiscount(Number(e.target.value))}
-                className="w-24 rounded border hairline px-2 py-1 text-[12px]"
-              />
-            </label>
-            <span className="font-semibold text-[#141413] tabular">
-              Toplam: ₺
-              {Math.max(0, quantity * unitPrice - discount).toLocaleString("tr-TR")}
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">
+          <div>
+            <label className="block text-[11px] text-[#78716C] mb-1">İskonto (₺)</label>
+            <input
+              type="number"
+              min={0}
+              value={discount}
+              onChange={(e) => setDiscount(Number(e.target.value))}
+              className="w-full rounded-md border hairline px-3 py-1.5 text-[12.5px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-[#78716C] mb-1">KDV Oranı</label>
+            <select
+              value={vatRate}
+              onChange={(e) => setVatRate(Number(e.target.value))}
+              className="w-full rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px]"
+            >
+              <option value={20}>%20 KDV</option>
+              <option value={10}>%10 KDV</option>
+              <option value={1}>%1 KDV</option>
+              <option value={0}>KDV Hariç / %0</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] text-[#78716C] mb-1">Geçerlilik Tarihi</label>
+            <input
+              type="date"
+              value={validUntil}
+              onChange={(e) => setValidUntil(e.target.value)}
+              className="w-full rounded-md border hairline px-3 py-1.5 text-[12.5px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] text-[#78716C] mb-1">Teklif Notu (Opsiyonel)</label>
+            <input
+              type="text"
+              placeholder="Örn. %50 peşin, 10 iş günü teslim"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full rounded-md border hairline px-3 py-1.5 text-[12.5px]"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t hairline">
+          <div className="flex flex-wrap items-center gap-4 text-[12px] text-[#57534E]">
+            <span>Ara Toplam: ₺{previewSubtotal.toLocaleString("tr-TR")}</span>
+            <span>KDV (%{vatRate}): ₺{previewVat.toLocaleString("tr-TR")}</span>
+            <span className="font-bold text-[#0F3D2E] text-[13.5px] tabular">
+              Genel Toplam: ₺{previewTotal.toLocaleString("tr-TR")}
             </span>
           </div>
           <button
@@ -298,10 +348,17 @@ export function QuotesTab({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="font-bold tabular text-[14px]">
                 ₺{q.total.toLocaleString("tr-TR")}
               </span>
+              <Link
+                href={`/app/print/quote/${q.id}`}
+                target="_blank"
+                className="px-3 py-1.5 rounded-md border hairline text-[12px] font-medium text-[#141413] hover:bg-[#FAF9F6]"
+              >
+                PDF / Yazdır
+              </Link>
               <button
                 type="button"
                 onClick={() => handleQuoteShare(q.id)}

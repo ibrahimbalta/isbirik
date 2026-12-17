@@ -16,16 +16,20 @@ export interface WorkspaceCustomRecord {
 interface CustomEntityTabProps {
   entity: CustomEntityDef;
   records: WorkspaceCustomRecord[];
+  linkedWorkOrderCounts?: Record<string, number>;
   onRecordCreated: (record: WorkspaceCustomRecord) => void;
   onRecordDeleted: (id: string) => void;
+  onOpenHistory?: (record: WorkspaceCustomRecord) => void;
   onNotify: (msg: string) => void;
 }
 
 export function CustomEntityTab({
   entity,
   records,
+  linkedWorkOrderCounts = {},
   onRecordCreated,
   onRecordDeleted,
+  onOpenHistory,
   onNotify,
 }: CustomEntityTabProps) {
   const [title, setTitle] = useState("");
@@ -194,7 +198,18 @@ export function CustomEntityTab({
             {entityRecords.map((rec) => (
               <tr key={rec.id} className="hover:bg-[#FAF9F6]/60">
                 <td className="px-4 py-3 font-semibold text-[#141413] whitespace-nowrap">
-                  {rec.title}
+                  <button
+                    type="button"
+                    onClick={() => onOpenHistory?.(rec)}
+                    className="hover:text-[#0F3D2E] hover:underline text-left cursor-pointer"
+                  >
+                    {rec.title}
+                  </button>
+                  {(linkedWorkOrderCounts[rec.id] ?? 0) > 0 && (
+                    <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#EAE7DF] text-[#57534E] font-mono">
+                      {linkedWorkOrderCounts[rec.id]} iş
+                    </span>
+                  )}
                 </td>
                 {entity.fields.slice(0, 5).map((f) => (
                   <td key={f.key} className="px-4 py-3 text-[#57534E]">
@@ -212,7 +227,16 @@ export function CustomEntityTab({
                     {rec.status}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right">
+                <td className="px-4 py-3 text-right whitespace-nowrap space-x-3">
+                  {onOpenHistory && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenHistory(rec)}
+                      className="text-[11.5px] font-medium text-[#0F3D2E] hover:underline cursor-pointer"
+                    >
+                      360° Geçmiş
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleDelete(rec.id)}

@@ -10,7 +10,8 @@ import { BusinessRuleError } from "@/modules/inventory/inventory.service";
 export const createQuoteSchema = z.object({
   customerId: z.string().uuid(),
   discount: z.number().min(0).default(0),
-  validUntil: z.string().datetime().optional(),
+  vatRate: z.number().min(0).max(100).default(20),
+  validUntil: z.string().optional().nullable(),
   notes: z.string().max(1000).optional(),
   lines: z
     .array(
@@ -49,7 +50,10 @@ export async function createQuote(
     (sum, line) => sum + line.quantity * line.unitPrice,
     0
   );
-  const total = Math.max(0, subtotal - input.discount);
+  const taxableAmount = Math.max(0, subtotal - input.discount);
+  const vatRate = input.vatRate ?? 20;
+  const vatAmount = Math.round(taxableAmount * (vatRate / 100) * 100) / 100;
+  const total = Math.round((taxableAmount + vatAmount) * 100) / 100;
 
   return withTenantContext(tenantId, async (tx) => {
     const count = await tx.quote.count({ where: { tenantId } });
@@ -66,6 +70,7 @@ export async function createQuote(
         total,
         validUntil: input.validUntil ? new Date(input.validUntil) : null,
         notes: input.notes || null,
+        customData: { vatRate, vatAmount },
         lines: {
           create: input.lines.map((line) => ({
             tenantId,
