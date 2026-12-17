@@ -1,0 +1,112 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/core/db/prisma";
+import { verifyPassword } from "@/core/auth/password";
+import { setSessionCookie } from "@/core/auth/session";
+
+const loginSchema = z.object({
+  email: z.string().trim().email("Geçerli bir e-posta adresi girin.").toLowerCase(),
+  password: z.string().min(1, "Şifre gereklidir."),
+});
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const parsed = loginSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "E-posta ve şifre alanlarını kontrol edin.",
+          },
+        },
+        { status: 400 }
+      );
+    }
+
+    const { email, password } = parsed.data;
+
+    const user = await prisma.user.findUnique({
+      where: { email },
+      include: {
+        memberships: {
+          include: { tenant: true },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+    });
+
+    if (!user) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "INVALID_CREDENTIALS",
+            message: "E-posta veya şifre hatalı.",
+          },
+        },
+        { status: 401 }
+      );
+    }
+
+    const valid = await verifyPassword(password, user.passwordHash);
+    if (!valid) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "INVALID_CREDENTIALS",
+            message: "E-posta veya şifre hatalı.",
+          },
+        },
+        { status: 401 }
+      );
+    }
+
+    const activeMembership = user.memberships.find(
+      (m) => m.tenant.status === "active"
+    );
+
+    if (!activeMembership) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "NO_ACTIVE_TENANT",
+            message: "Aktif bir işletme üyeliği bulunamadı.",
+          },
+        },
+        { status: 403 }
+      );
+    }
+
+    await setSessionCookie({
+      userId: user.id,
+      tenantId: activeMembership.tenantId,
+    });
+
+    return NextResponse.json({
+      user: {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+      },
+      tenant: {
+        id: activeMembership.tenant.id,
+        name: activeMembership.tenant.name,
+        slug: activeMembership.tenant.slug,
+        role: activeMembership.role,
+      },
+    });
+  } catch (error) {
+    console.error("[auth/login] error:", error);
+    return NextResponse.json(
+      {
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "Giriş işlemi sırasında bir hata oluştu.",
+        },
+      },
+      { status: 500 }
+    );
+  }
+}

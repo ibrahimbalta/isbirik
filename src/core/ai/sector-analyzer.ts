@@ -1,0 +1,228 @@
+import {
+  WorkspaceBlueprint,
+  workspaceBlueprintSchema,
+} from "@/core/sector-engine/blueprint.schema";
+import {
+  getTemplateByKey,
+  getValidatedTemplateBlueprint,
+  PilotSectorKey,
+} from "@/core/sector-engine/templates";
+import { AiProvider, getConfiguredAiProvider } from "./provider";
+
+export interface AnalyzeSectorInput {
+  description?: string;
+  selectedSectorKey?: string;
+  companyName?: string;
+}
+
+export interface AnalyzeSectorResult {
+  blueprint: WorkspaceBlueprint;
+  source: "AI_GENERATED" | "TEMPLATE";
+  warnings: string[];
+  usage?: {
+    provider: string;
+    model: string;
+    promptTokens: number;
+    completionTokens: number;
+  };
+}
+
+const KEYWORD_RULES: { key: PilotSectorKey; words: string[] }[] = [
+  {
+    key: "stove_manufacturing",
+    words: [
+      "soba",
+      "pelet",
+      "kuzine",
+      "şömine",
+      "somine",
+      "sac",
+      "döküm",
+      "dokum",
+      "metal",
+      "lazer",
+      "kaynak",
+      "kazan",
+    ],
+  },
+  {
+    key: "automotive_service",
+    words: [
+      "oto",
+      "araç",
+      "arac",
+      "servis",
+      "plaka",
+      "tamir",
+      "kaporta",
+      "lastik",
+      "motor",
+      "mekanik",
+      "yedek parça",
+    ],
+  },
+  {
+    key: "field_technical_service",
+    words: [
+      "kombi",
+      "tesisat",
+      "elektrik",
+      "klima",
+      "petek",
+      "beyaz eşya",
+      "teknisyen",
+      "saha",
+      "arıza",
+      "ariza",
+    ],
+  },
+  {
+    key: "furniture_manufacturing",
+    words: [
+      "mobilya",
+      "marangoz",
+      "mutfak",
+      "dolap",
+      "gardırop",
+      "gardirop",
+      "mdf",
+      "ahşap",
+      "ahsap",
+      "kesim",
+      "bantlama",
+      "pimapen",
+      "cam balkon",
+    ],
+  },
+];
+
+export function classifySectorDeterministically(
+  description?: string,
+  selectedSectorKey?: string
+): PilotSectorKey {
+  if (selectedSectorKey && getTemplateByKey(selectedSectorKey)) {
+    return selectedSectorKey as PilotSectorKey;
+  }
+
+  const text = (description ?? "").toLowerCase();
+  let bestKey: PilotSectorKey = "furniture_manufacturing";
+  let bestScore = 0;
+
+  for (const rule of KEYWORD_RULES) {
+    let score = 0;
+    for (const word of rule.words) {
+      if (text.includes(word)) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestKey = rule.key;
+    }
+  }
+
+  return bestKey;
+}
+
+const SYSTEM_PROMPT = `Sen İşbirik SaaS platformunun AI Sector Engine modülüsün.
+Kullanıcının işletme açıklamasını analiz edip yalnızca geçerli bir WorkspaceBlueprint JSON nesnesi döndür.
+Kurallar:
+- Yalnızca JSON döndür, açıklama ekleme.
+- schemaVersion "1.0" olmalı.
+- enabledModules sadece şunlardan seçilebilir: customers, quotes, work_orders, inventory, finance, tracking_link.
+- customFields tipleri sadece şunlar olabilir: text, textarea, number, currency, date, select, boolean.
+- dashboardWidgets key değerleri sadece şunlar olabilir: stage_count, upcoming_due, open_quotes_total, low_stock_count, monthly_collections.
+- Tüm etiketler sade ve doğal Türkçe olmalı.`;
+
+export async function analyzeBusinessSector(
+  input: AnalyzeSectorInput,
+  providerOverride?: AiProvider | null
+): Promise<AnalyzeSectorResult> {
+  const warnings: string[] = [];
+  const fallbackKey = classifySectorDeterministically(
+    input.description,
+    input.selectedSectorKey
+  );
+  const fallbackBlueprint = getValidatedTemplateBlueprint(fallbackKey);
+
+  // If user directly picked a template without custom description, return template immediately
+  const hasDescription = (input.description?.trim().length ?? 0) >= 8;
+  const provider =
+    providerOverride !== undefined
+      ? providerOverride
+      : getConfiguredAiProvider();
+
+  if (!hasDescription || !provider) {
+    return {
+      blueprint: fallbackBlueprint,
+      source: "TEMPLATE",
+      warnings,
+    };
+  }
+
+  try {
+    const response = await provider.generateJson({
+      systemPrompt: SYSTEM_PROMPT,
+      userPrompt: `İşletme Adı: ${input.companyName ?? "Belirtilmedi"}
+Faaliyet Açıklaması: ${input.description}
+Referans Şablon (gerekirse uyarla): ${JSON.stringify(fallbackBlueprint)}`,
+      timeoutMs: 8000,
+    });
+
+    const parsedRaw = JSON.parse(response.rawJson);
+    const validated = workspaceBlueprintSchema.safeParse(parsedRaw);
+
+    if (!validated.success) {
+      warnings.push(
+        "AI çıktısı şema doğrulamasından geçemedi; güvenli sektör şablonu uygulandı."
+      );
+      return {
+        blueprint: fallbackBlueprint,
+        source: "TEMPLATE",
+        warnings,
+        usage: {
+          provider: response.provider,
+          model: response.model,
+          promptTokens: response.promptTokens,
+          completionTokens: response.completionTokens,
+        },
+      };
+    }
+
+    if (validated.data.confidence < 0.7) {
+      warnings.push(
+        "AI güven skoru düşük olduğu için en yakın doğrulanmış sektör şablonu önerildi."
+      );
+      return {
+        blueprint: fallbackBlueprint,
+        source: "TEMPLATE",
+        warnings,
+        usage: {
+          provider: response.provider,
+          model: response.model,
+          promptTokens: response.promptTokens,
+          completionTokens: response.completionTokens,
+        },
+      };
+    }
+
+    return {
+      blueprint: validated.data,
+      source: "AI_GENERATED",
+      warnings,
+      usage: {
+        provider: response.provider,
+        model: response.model,
+        promptTokens: response.promptTokens,
+        completionTokens: response.completionTokens,
+      },
+    };
+  } catch {
+    warnings.push(
+      "AI servisine ulaşılamadı; seçilen sektöre uygun şablon yüklendi."
+    );
+    return {
+      blueprint: fallbackBlueprint,
+      source: "TEMPLATE",
+      warnings,
+    };
+  }
+}

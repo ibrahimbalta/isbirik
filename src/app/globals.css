@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+:root {
+  --ib-bg: #faf9f6;
+  --ib-surface: #ffffff;
+  --ib-ink: #141413;
+  --ib-stone: #57534e;
+  --ib-muted: #78716c;
+  --ib-hairline: #e5e2dc;
+  --ib-pine: #0f3d2e;
+  --ib-pine-hover: #0b2e22;
+  --ib-copper: #c2592b;
+  --ib-charcoal: #141514;
+}
+
+body {
+  background-color: var(--ib-bg);
+  color: var(--ib-ink);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.hairline {
+  border-color: var(--ib-hairline);
+}
+
+.bg-architectural-grid {
+  background-image: radial-gradient(rgba(20, 20, 19, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}

@@ -1,0 +1,448 @@
+"use client";
+
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { WorkspaceBlueprint } from "@/core/sector-engine/blueprint.schema";
+import { SectorTemplateMeta } from "@/core/sector-engine/templates";
+
+interface OnboardingWizardProps {
+  templates: SectorTemplateMeta[];
+  companyName?: string;
+  isAuthenticated: boolean;
+}
+
+export function OnboardingWizard({
+  templates,
+  companyName,
+  isAuthenticated,
+}: OnboardingWizardProps) {
+  const router = useRouter();
+  const [step, setStep] = useState<1 | 2>(1);
+  const [selectedKey, setSelectedKey] = useState<string>(
+    templates[0]?.key ?? "furniture_manufacturing"
+  );
+  const [description, setDescription] = useState("");
+  const [blueprint, setBlueprint] = useState<WorkspaceBlueprint | null>(null);
+  const [source, setSource] = useState<"AI_GENERATED" | "TEMPLATE" | "MANUAL_EDIT">("TEMPLATE");
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [newStageLabel, setNewStageLabel] = useState("");
+  const [newFieldLabel, setNewFieldLabel] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleAnalyze() {
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/v1/onboarding/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          selectedSectorKey: description.trim() ? undefined : selectedKey,
+          description: description.trim() || undefined,
+          companyName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error?.message ?? "Analiz başarısız oldu.");
+        return;
+      }
+      setBlueprint(data.blueprint);
+      setSource(data.source);
+      setWarnings(data.warnings ?? []);
+      setStep(2);
+    } catch {
+      setError("Sunucuya bağlanılamadı.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handleRenameStage(index: number, label: string) {
+    if (!blueprint) return;
+    const stages = blueprint.workflowStages.map((s, i) =>
+      i === index ? { ...s, label } : s
+    );
+    setBlueprint({ ...blueprint, workflowStages: stages });
+    setSource("MANUAL_EDIT");
+  }
+
+  function handleAddStage() {
+    if (!blueprint || !newStageLabel.trim()) return;
+    const key = newStageLabel
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || `stage_${blueprint.workflowStages.length + 1}`;
+    const safeKey = blueprint.workflowStages.some((s) => s.key === key)
+      ? `${key}_${blueprint.workflowStages.length + 1}`
+      : key;
+
+    const stages = [
+      ...blueprint.workflowStages,
+      {
+        key: safeKey,
+        label: newStageLabel.trim(),
+        order: blueprint.workflowStages.length + 1,
+        isTerminal: false,
+        triggersStockDeduction: false,
+      },
+    ];
+    setBlueprint({ ...blueprint, workflowStages: stages });
+    setNewStageLabel("");
+    setSource("MANUAL_EDIT");
+  }
+
+  function handleRemoveStage(index: number) {
+    if (!blueprint || blueprint.workflowStages.length <= 2) return;
+    const stages = blueprint.workflowStages
+      .filter((_, i) => i !== index)
+      .map((s, i) => ({ ...s, order: i + 1 }));
+    setBlueprint({ ...blueprint, workflowStages: stages });
+    setSource("MANUAL_EDIT");
+  }
+
+  function handleAddCustomField() {
+    if (!blueprint || !newFieldLabel.trim()) return;
+    const key = newFieldLabel
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || `field_${blueprint.customFields.work_orders.length + 1}`;
+    const safeKey = blueprint.customFields.work_orders.some((f) => f.key === key)
+      ? `${key}_${blueprint.customFields.work_orders.length + 1}`
+      : key;
+
+    setBlueprint({
+      ...blueprint,
+      customFields: {
+        ...blueprint.customFields,
+        work_orders: [
+          ...blueprint.customFields.work_orders,
+          {
+            key: safeKey,
+            label: newFieldLabel.trim(),
+            type: "text",
+            required: false,
+          },
+        ],
+      },
+    });
+    setNewFieldLabel("");
+    setSource("MANUAL_EDIT");
+  }
+
+  async function handleApply() {
+    if (!blueprint) return;
+    if (!isAuthenticated) {
+      router.push("/kayit");
+      return;
+    }
+
+    setError(null);
+    setSaving(true);
+    try {
+      const res = await fetch("/api/v1/onboarding/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ blueprint, source }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error?.message ?? "Yapılandırma kaydedilemedi.");
+        return;
+      }
+      router.push("/app");
+      router.refresh();
+    } catch {
+      setError("Kaydetme sırasında bağlantı hatası oluştu.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Stepper Header */}
+      <div className="flex items-center gap-6 border-b hairline pb-4 text-[13px]">
+        <button
+          type="button"
+          onClick={() => setStep(1)}
+          className={`flex items-center gap-2 cursor-pointer ${
+            step === 1 ? "text-[#0F3D2E] font-semibold" : "text-[#78716C]"
+          }`}
+        >
+          <span className="w-5 h-5 rounded-full border border-current text-[11px] flex items-center justify-center">
+            1
+          </span>
+          <span>Sektör & Faaliyet Tanımı</span>
+        </button>
+        <span className="text-[#D6D3CD]">/</span>
+        <span
+          className={`flex items-center gap-2 ${
+            step === 2 ? "text-[#0F3D2E] font-semibold" : "text-[#A8A29E]"
+          }`}
+        >
+          <span className="w-5 h-5 rounded-full border border-current text-[11px] flex items-center justify-center">
+            2
+          </span>
+          <span>Canlı Önizleme & Özelleştirme</span>
+        </span>
+      </div>
+
+      {error && (
+        <div className="p-3.5 rounded-md bg-[#C2592B]/10 border border-[#C2592B]/25 text-[13px] text-[#C2592B]">
+          {error}
+        </div>
+      )}
+
+      {step === 1 && (
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-[#141413]">
+              {companyName ? `${companyName} için panelini kuralım` : "Sektörüne özel panelini kuralım"}
+            </h1>
+            <p className="text-[14px] text-[#57534E] mt-1">
+              Hazır bir sektör şablonu seçebilir veya işletmenin işleyişini 1–2 cümleyle yazarak yapay zekânın uyarlamasını isteyebilirsin.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {templates.map((tpl) => {
+              const active = selectedKey === tpl.key && !description.trim();
+              return (
+                <button
+                  key={tpl.key}
+                  type="button"
+                  onClick={() => {
+                    setSelectedKey(tpl.key);
+                    setDescription("");
+                  }}
+                  className={`text-left p-5 rounded-xl border transition cursor-pointer ${
+                    active
+                      ? "border-[#0F3D2E] bg-white shadow-[0_6px_20px_-12px_rgba(15,61,46,0.3)]"
+                      : "hairline bg-white/70 hover:bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[14px] font-semibold text-[#141413]">
+                      {tpl.title}
+                    </span>
+                    {active && (
+                      <span className="w-2 h-2 rounded-full bg-[#C2592B]" />
+                    )}
+                  </div>
+                  <p className="text-[12px] text-[#78716C] mt-1.5 leading-relaxed">
+                    {tpl.shortDesc}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rounded-xl border hairline bg-white p-5 space-y-2.5">
+            <label className="block text-[13px] font-semibold text-[#141413]">
+              Veya faaliyet alanını kendi cümlelerinle anlat (AI Analiz)
+            </label>
+            <textarea
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Örn. Pelet ve döküm kuzine soba imalatı yapıyoruz; bayilere toptan satıyoruz, sac ve cam reçetesi takip ediyoruz..."
+              className="w-full rounded-md border hairline px-3.5 py-2.5 text-[13px] text-[#141413] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#0F3D2E]"
+            />
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleAnalyze}
+              className="px-6 py-2.5 rounded-md bg-[#0F3D2E] hover:bg-[#0B2E22] disabled:opacity-60 text-[#FAF9F6] text-[13px] font-medium transition cursor-pointer"
+            >
+              {loading ? "Panel Hazırlanıyor..." : "Panelimi Hazırla ve Önizle"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 2 && blueprint && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#C2592B]">
+                {source === "AI_GENERATED"
+                  ? "Yapay Zekâ Uyarlaması"
+                  : source === "MANUAL_EDIT"
+                    ? "Özelleştirilmiş Yapılandırma"
+                    : "Doğrulanmış Sektör Şablonu"}
+              </div>
+              <h2 className="text-[22px] font-semibold tracking-[-0.03em] mt-0.5">
+                {blueprint.displayName}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="text-[12px] text-[#57534E] hover:text-[#141413] underline cursor-pointer"
+            >
+              Sektörü Değiştir
+            </button>
+          </div>
+
+          {warnings.length > 0 && (
+            <div className="p-3 rounded-md bg-[#FAF9F6] border hairline text-[12px] text-[#57534E]">
+              {warnings.join(" ")}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Sidebar & KPI Preview */}
+            <div className="lg:col-span-4 rounded-xl border hairline bg-white p-5 space-y-5">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#78716C] mb-2">
+                  Oluşturulacak Menü
+                </div>
+                <ul className="space-y-1 text-[13px]">
+                  {blueprint.navigation.map((nav) => (
+                    <li
+                      key={nav.key}
+                      className="px-2.5 py-1.5 rounded bg-[#FAF9F6] text-[#141413] font-medium"
+                    >
+                      {nav.label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#78716C] mb-2">
+                  Dashboard KPI Kartları
+                </div>
+                <div className="space-y-1.5 text-[12px] text-[#57534E]">
+                  {blueprint.dashboardWidgets.map((w, i) => (
+                    <div
+                      key={`${w.key}-${i}`}
+                      className="px-2.5 py-1.5 rounded border hairline"
+                    >
+                      {w.label}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Editable Stages & Custom Fields */}
+            <div className="lg:col-span-8 space-y-5">
+              <div className="rounded-xl border hairline bg-white p-5 space-y-3">
+                <div className="text-[13px] font-semibold text-[#141413]">
+                  İş / Üretim Aşamaları (Düzenlenebilir)
+                </div>
+                <div className="space-y-2">
+                  {blueprint.workflowStages.map((stage, idx) => (
+                    <div key={stage.key} className="flex items-center gap-2">
+                      <span className="text-[11px] font-mono text-[#78716C] w-5">
+                        {idx + 1}.
+                      </span>
+                      <input
+                        type="text"
+                        value={stage.label}
+                        onChange={(e) => handleRenameStage(idx, e.target.value)}
+                        className="flex-1 rounded-md border hairline px-3 py-1.5 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
+                      />
+                      {stage.triggersStockDeduction && (
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-[#0F3D2E]/10 text-[#0F3D2E] font-medium whitespace-nowrap">
+                          Stok Düşer
+                        </span>
+                      )}
+                      {blueprint.workflowStages.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveStage(idx)}
+                          className="text-[11px] text-[#78716C] hover:text-[#C2592B] px-2 cursor-pointer"
+                        >
+                          Sil
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <input
+                    type="text"
+                    value={newStageLabel}
+                    onChange={(e) => setNewStageLabel(e.target.value)}
+                    placeholder="Yeni aşama ekle (örn. Kalite Kontrol)..."
+                    className="flex-1 rounded-md border hairline px-3 py-1.5 text-[12px] focus:outline-none focus:border-[#0F3D2E]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddStage}
+                    className="px-3.5 py-1.5 rounded-md border hairline text-[12px] font-medium hover:bg-[#FAF9F6] cursor-pointer"
+                  >
+                    + Aşama Ekle
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border hairline bg-white p-5 space-y-3">
+                <div className="text-[13px] font-semibold text-[#141413]">
+                  Sektöre Özel İş Emri Alanları
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {blueprint.customFields.work_orders.map((f) => (
+                    <span
+                      key={f.key}
+                      className="text-[12px] px-3 py-1 rounded-md bg-[#FAF9F6] border hairline text-[#141413]"
+                    >
+                      {f.label}{" "}
+                      <span className="text-[10px] text-[#78716C]">
+                        ({f.type})
+                      </span>
+                    </span>
+                  ))}
+                </div>
+
+                <div className="flex gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={newFieldLabel}
+                    onChange={(e) => setNewFieldLabel(e.target.value)}
+                    placeholder="Özel alan ekle (örn. Teslimat Katı / Garanti No)..."
+                    className="flex-1 rounded-md border hairline px-3 py-1.5 text-[12px] focus:outline-none focus:border-[#0F3D2E]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCustomField}
+                    className="px-3.5 py-1.5 rounded-md border hairline text-[12px] font-medium hover:bg-[#FAF9F6] cursor-pointer"
+                  >
+                    + Alan Ekle
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-2">
+            <span className="text-[12px] text-[#78716C]">
+              Bu yapılandırmayı panel içinden istediğin zaman güncelleyebilirsin; mevcut verilerin korunur.
+            </span>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleApply}
+              className="px-6 py-2.5 rounded-md bg-[#0F3D2E] hover:bg-[#0B2E22] disabled:opacity-60 text-[#FAF9F6] text-[13px] font-medium transition cursor-pointer"
+            >
+              {saving
+                ? "Kaydediliyor..."
+                : isAuthenticated
+                  ? "Onayla ve Panelimi Kur"
+                  : "Hesap Oluştur ve Uygula"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
