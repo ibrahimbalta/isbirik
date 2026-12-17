@@ -9,6 +9,11 @@ import {
   DatabaseBackup,
   LayoutDashboard,
   Menu,
+  Search,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
   Truck,
   Wallet,
   X,
@@ -26,12 +31,14 @@ import { SuppliersTab } from "./SuppliersTab";
 import { AnalyticsTab } from "./AnalyticsTab";
 import { BackupTab } from "./BackupTab";
 import { CustomEntityTab, WorkspaceCustomRecord } from "./CustomEntityTab";
+import { SettingsBillingTab, TenantProfileData } from "./SettingsBillingTab";
 
 export interface WorkspaceCustomer {
   id: string;
   name: string;
   phone: string | null;
   type: string;
+  isDemo?: boolean;
 }
 
 export interface WorkspaceCatalogItem {
@@ -62,6 +69,8 @@ export interface WorkspaceWorkOrder {
   reminderDate: string | null;
   reminderNote: string | null;
   reminderSent: boolean;
+  isDemo?: boolean;
+  linkedRecordId?: string | null;
   customer: { id: string; name: string; phone: string | null };
   customData: Record<string, unknown>;
   items: { id: string; name: string; quantity: number; unitCost: number }[];
@@ -79,9 +88,11 @@ export interface WorkspaceFinancialEntry {
 
 interface DynamicWorkspaceShellProps {
   tenantName: string;
+  tenantProfile: TenantProfileData;
   userFullName: string;
   userRole: string;
   canManageTeam: boolean;
+  isSuperAdmin: boolean;
   configVersion: number;
   blueprint: WorkspaceBlueprint;
   initialCustomers: WorkspaceCustomer[];
@@ -115,9 +126,11 @@ const ROLE_SHORT_LABELS: Record<string, string> = {
 
 export function DynamicWorkspaceShell({
   tenantName,
+  tenantProfile: initialTenantProfile,
   userFullName,
   userRole,
   canManageTeam,
+  isSuperAdmin,
   configVersion,
   blueprint,
   initialCustomers,
@@ -129,6 +142,7 @@ export function DynamicWorkspaceShell({
   initialCustomRecords,
 }: DynamicWorkspaceShellProps) {
   const router = useRouter();
+  const [profile, setProfile] = useState<TenantProfileData>(initialTenantProfile);
   const [activeNav, setActiveNav] = useState<string>(
     blueprint.navigation[0]?.key ?? "dashboard"
   );
@@ -139,6 +153,8 @@ export function DynamicWorkspaceShell({
   const [finance, setFinance] = useState(initialFinance);
   const [members, setMembers] = useState(initialMembers);
   const [customRecords, setCustomRecords] = useState(initialCustomRecords);
+  const [workOrderSearch, setWorkOrderSearch] = useState("");
+  const [clearingDemo, setClearingDemo] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [shareModal, setShareModal] = useState<{
     trackingUrl: string;
@@ -156,12 +172,14 @@ export function DynamicWorkspaceShell({
     title: string;
     dueDate: string;
     totalAmount: number;
+    linkedRecordId: string;
     customData: Record<string, unknown>;
   }>({
     customerId: initialCustomers[0]?.id ?? "",
     title: "",
     dueDate: "",
     totalAmount: 0,
+    linkedRecordId: "",
     customData: {},
   });
   const [newFinance, setNewFinance] = useState({
@@ -202,12 +220,33 @@ export function DynamicWorkspaceShell({
     notify(`${blueprint.terminology.customer} eklendi.`);
   }
 
+  async function handleClearDemoData() {
+    setClearingDemo(true);
+    try {
+      const res = await fetch("/api/v1/tenant/demo-data", { method: "DELETE" });
+      if (!res.ok) {
+        notify("Örnek veriler temizlenemedi.");
+        return;
+      }
+      setWorkOrders((prev) => prev.filter((w) => !w.isDemo));
+      setCustomers((prev) => prev.filter((c) => !c.isDemo));
+      notify("Örnek veriler temizlendi. Artık gerçek kayıtlarınızla devam edebilirsiniz.");
+    } catch {
+      notify("Sunucuya bağlanılamadı.");
+    } finally {
+      setClearingDemo(false);
+    }
+  }
+
   async function handleCreateWorkOrder(e: React.FormEvent) {
     e.preventDefault();
     const res = await fetch("/api/v1/work-orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newWorkOrder),
+      body: JSON.stringify({
+        ...newWorkOrder,
+        linkedRecordId: newWorkOrder.linkedRecordId || null,
+      }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -223,6 +262,8 @@ export function DynamicWorkspaceShell({
       reminderDate: data.workOrder.reminderDate ?? null,
       reminderNote: data.workOrder.reminderNote ?? null,
       reminderSent: false,
+      isDemo: false,
+      linkedRecordId: data.workOrder.linkedRecordId ?? null,
       customData: (data.workOrder.customData ?? {}) as Record<string, unknown>,
       items: (data.workOrder.items ?? []).map(
         (it: { id: string; name: string; quantity: unknown; unitCost: unknown }) => ({
@@ -240,6 +281,7 @@ export function DynamicWorkspaceShell({
       title: "",
       dueDate: "",
       totalAmount: 0,
+      linkedRecordId: "",
       customData: {},
     }));
     notify(`${blueprint.terminology.workOrder} oluşturuldu.`);
@@ -372,6 +414,38 @@ export function DynamicWorkspaceShell({
   const activeCustomEntity =
     customEntities.find((e) => `entity:${e.key}` === activeNav) ?? null;
 
+  const hasDemoData =
+    workOrders.some((w) => w.isDemo) || customers.some((c) => c.isDemo);
+  const trialDaysLeft =
+    profile.planCode === "trial" && profile.trialEndsAt
+      ? Math.max(
+          0,
+          Math.ceil(
+            (new Date(profile.trialEndsAt).getTime() - nowMs) /
+              (1000 * 60 * 60 * 24)
+          )
+        )
+      : null;
+
+  const customRecordById = new Map(customRecords.map((r) => [r.id, r]));
+  const filteredWorkOrders = workOrders.filter((w) => {
+    const q = workOrderSearch.trim().toLowerCase();
+    if (!q) return true;
+    const linkedTitle = w.linkedRecordId
+      ? (customRecordById.get(w.linkedRecordId)?.title ?? "")
+      : "";
+    const customValues = Object.values(w.customData ?? {})
+      .map((v) => String(v ?? ""))
+      .join(" ");
+    return (
+      w.orderNo.toLowerCase().includes(q) ||
+      w.title.toLowerCase().includes(q) ||
+      w.customer.name.toLowerCase().includes(q) ||
+      linkedTitle.toLowerCase().includes(q) ||
+      customValues.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#141413] flex flex-col">
       {/* Topbar */}
@@ -388,6 +462,15 @@ export function DynamicWorkspaceShell({
           </div>
 
           <div className="flex items-center gap-3 text-[12px]">
+            {isSuperAdmin && (
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0F3D2E]/10 text-[#0F3D2E] font-medium hover:bg-[#0F3D2E]/15"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Admin
+              </Link>
+            )}
             <Link
               href="/onboarding"
               className="px-2.5 py-1.5 rounded-md border hairline hover:bg-[#FAF9F6] text-[#57534E]"
@@ -564,6 +647,19 @@ export function DynamicWorkspaceShell({
                   >
                     <span>Ekip & Yetkiler</span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveNav("settings")}
+                    className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                      activeNav === "settings"
+                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                        : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                    }`}
+                  >
+                    <Settings className="w-3.5 h-3.5 shrink-0" />
+                    <span>Ayarlar & Paket</span>
+                  </button>
                 </>
               )}
             </nav>
@@ -572,6 +668,47 @@ export function DynamicWorkspaceShell({
 
         {/* Workspace Content */}
         <main className="lg:col-span-9 xl:col-span-10 p-4 sm:p-7 pb-24 lg:pb-7 space-y-6">
+          {/* 14-Day Trial Banner */}
+          {trialDaysLeft !== null && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0F3D2E]/20 bg-[#0F3D2E]/[0.04] px-4 py-2.5 text-[12px]">
+              <div className="flex items-center gap-2 text-[#141413]">
+                <Sparkles className="w-4 h-4 text-[#0F3D2E] shrink-0" />
+                <span>
+                  <strong>14 Günlük Ücretsiz Deneme:</strong> Deneme sürenizin bitmesine{" "}
+                  <strong className="text-[#0F3D2E]">{trialDaysLeft} gün</strong> kaldı.
+                </span>
+              </div>
+              {canManageTeam && (
+                <button
+                  type="button"
+                  onClick={() => setActiveNav("settings")}
+                  className="px-3 py-1 rounded-md bg-[#0F3D2E] hover:bg-[#0B2E22] text-[#FAF9F6] text-[11.5px] font-medium cursor-pointer"
+                >
+                  Paketleri İncele →
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Smart Demo Seed Clear Banner */}
+          {hasDemoData && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C2592B]/25 bg-[#C2592B]/[0.06] px-4 py-2.5 text-[12px]">
+              <div className="text-[#141413]">
+                Paneli hemen keşfedebilmeniz için sektörünüze uygun{" "}
+                <strong>örnek kayıtlar</strong> eklendi. Gerçek işlerinize geçerken tek tıkla temizleyebilirsiniz.
+              </div>
+              <button
+                type="button"
+                disabled={clearingDemo}
+                onClick={handleClearDemoData}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#C2592B] hover:bg-[#A64820] text-white text-[11.5px] font-medium cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {clearingDemo ? "Temizleniyor..." : "Örnek Verileri Temizle"}
+              </button>
+            </div>
+          )}
+
           {/* Overdue / Upcoming Due / Receivable Alert Strip */}
           {(overdueOrders.length > 0 ||
             dueSoonOrders.length > 0 ||
@@ -705,6 +842,36 @@ export function DynamicWorkspaceShell({
                   </div>
                 </div>
 
+                {customRecords.length > 0 && (
+                  <div className="pt-1">
+                    <label className="block text-[12px] font-medium text-[#57534E] mb-1">
+                      Sektöre Özel Kayıt Bağla (İsteğe Bağlı — Araç / Cihaz / Model / Proje)
+                    </label>
+                    <select
+                      value={newWorkOrder.linkedRecordId}
+                      onChange={(e) =>
+                        setNewWorkOrder({
+                          ...newWorkOrder,
+                          linkedRecordId: e.target.value,
+                        })
+                      }
+                      className="w-full sm:w-96 rounded-md border hairline bg-white px-3 py-2 text-[13px]"
+                    >
+                      <option value="">Bağlı kayıt seçilmedi</option>
+                      {customRecords.map((rec) => {
+                        const entLabel =
+                          customEntities.find((e) => e.key === rec.entityKey)
+                            ?.singularLabel ?? rec.entityKey;
+                        return (
+                          <option key={rec.id} value={rec.id}>
+                            [{entLabel}] {rec.title}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
+
                 {blueprint.customFields.work_orders.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2 border-t hairline">
                     {blueprint.customFields.work_orders.map((field) => (
@@ -736,9 +903,28 @@ export function DynamicWorkspaceShell({
                 </div>
               </form>
 
+              {/* Quick Search Bar for Kanban Work Orders */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="relative w-full sm:max-w-md">
+                  <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={workOrderSearch}
+                    onChange={(e) => setWorkOrderSearch(e.target.value)}
+                    placeholder="İş no, müşteri, başlık, plaka veya özel alanlarda hızlı ara..."
+                    className="w-full rounded-lg border hairline bg-white pl-9 pr-3 py-2 text-[12.5px] focus:outline-none focus:border-[#0F3D2E]"
+                  />
+                </div>
+                {workOrderSearch.trim() && (
+                  <div className="text-[12px] text-[#57534E]">
+                    <strong>{filteredWorkOrders.length}</strong> / {workOrders.length} kayıt gösteriliyor
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
                 {blueprint.workflowStages.map((stage) => {
-                  const stageOrders = workOrders.filter(
+                  const stageOrders = filteredWorkOrders.filter(
                     (w) => w.stageKey === stage.key
                   );
                   return (
@@ -755,7 +941,11 @@ export function DynamicWorkspaceShell({
                         </span>
                       </div>
                       <div className="space-y-2">
-                        {stageOrders.map((wo) => (
+                        {stageOrders.map((wo) => {
+                          const linkedRec = wo.linkedRecordId
+                            ? customRecordById.get(wo.linkedRecordId)
+                            : null;
+                          return (
                           <div
                             key={wo.id}
                             className="p-3 rounded-lg bg-white border hairline space-y-2"
@@ -774,6 +964,11 @@ export function DynamicWorkspaceShell({
                             <div className="text-[11px] text-[#57534E]">
                               {wo.customer.name}
                             </div>
+                            {linkedRec && (
+                              <div className="inline-flex items-center px-2 py-0.5 rounded bg-[#0F3D2E]/10 text-[#0F3D2E] text-[10px] font-medium">
+                                Bağlı Kayıt: {linkedRec.title}
+                              </div>
+                            )}
                             {/* Sector-Specific Custom Field Badges directly on card */}
                             {blueprint.customFields.work_orders.some(
                               (f) =>
@@ -868,7 +1063,8 @@ export function DynamicWorkspaceShell({
                               </Link>
                             </div>
                           </div>
-                        ))}
+                          );
+                        })}
                         {stageOrders.length === 0 && (
                           <div className="text-[11px] text-[#A8A29E] py-4 text-center">
                             Kayıt yok
@@ -1198,6 +1394,17 @@ export function DynamicWorkspaceShell({
               onNotify={notify}
             />
           )}
+
+          {/* BUSINESS PROFILE & BILLING VIEW */}
+          {activeNav === "settings" && canManageTeam && (
+            <SettingsBillingTab
+              initialProfile={profile}
+              onProfileUpdated={(updated) => {
+                setProfile(updated);
+                notify("İşletme profili güncellendi.");
+              }}
+            />
+          )}
         </main>
       </div>
 
@@ -1240,6 +1447,24 @@ export function DynamicWorkspaceShell({
                   : w
               )
             );
+          }}
+          onWorkOrderUpdated={(woId, patch) => {
+            setWorkOrders((prev) =>
+              prev.map((w) =>
+                w.id === woId
+                  ? {
+                      ...w,
+                      title: patch.title,
+                      totalAmount: patch.totalAmount,
+                      dueDate: patch.dueDate,
+                    }
+                  : w
+              )
+            );
+          }}
+          onWorkOrderDeleted={(woId) => {
+            setWorkOrders((prev) => prev.filter((w) => w.id !== woId));
+            setSelectedWorkOrderId(null);
           }}
           onNotify={notify}
         />
@@ -1424,6 +1649,7 @@ export function DynamicWorkspaceShell({
                   ? [
                       { key: "backup", label: "Yedekleme" },
                       { key: "team", label: "Ekip & Yetkiler" },
+                      { key: "settings", label: "Ayarlar & Paket" },
                     ]
                   : []),
               ].map((extra) => (

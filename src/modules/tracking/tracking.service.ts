@@ -76,6 +76,8 @@ export interface PublicTrackingSummary {
   entityType: PublicEntityType;
   companyName: string;
   companyPhone: string | null;
+  companyLogoUrl: string | null;
+  companyIban: string | null;
   referenceNo: string;
   title: string;
   customerFirstName: string;
@@ -105,7 +107,15 @@ export async function resolvePublicTrackingToken(
     where: { token },
     include: {
       tenant: {
-        select: { id: true, name: true, phone: true, currency: true, status: true },
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          logoUrl: true,
+          iban: true,
+          currency: true,
+          status: true,
+        },
       },
     },
   });
@@ -166,6 +176,8 @@ export async function resolvePublicTrackingToken(
           entityType: "WORK_ORDER",
           companyName: link.tenant.name,
           companyPhone: link.tenant.phone,
+          companyLogoUrl: link.tenant.logoUrl,
+          companyIban: link.tenant.iban,
           referenceNo: wo.orderNo,
           title: wo.title,
           customerFirstName: wo.customer.name.split(" ")[0] ?? "Müşteri",
@@ -196,6 +208,8 @@ export async function resolvePublicTrackingToken(
         entityType: "QUOTE",
         companyName: link.tenant.name,
         companyPhone: link.tenant.phone,
+        companyLogoUrl: link.tenant.logoUrl,
+        companyIban: link.tenant.iban,
         referenceNo: quote.quoteNo,
         title: quote.lines[0]?.description ?? `Teklif ${quote.quoteNo}`,
         customerFirstName: quote.customer.name.split(" ")[0] ?? "Müşteri",

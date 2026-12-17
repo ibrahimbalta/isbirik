@@ -57,6 +57,54 @@ export async function saveTenantBlueprint(input: SaveBlueprintInput) {
       },
     });
 
+    // Smart Demo Seed on first onboarding if tenant has no work orders yet
+    if (nextVersion === 1) {
+      const existingOrders = await tx.workOrder.count({
+        where: { tenantId: input.tenantId },
+      });
+      if (existingOrders === 0) {
+        const demoCustomer = await tx.customer.create({
+          data: {
+            tenantId: input.tenantId,
+            name: `Örnek ${validated.terminology.customer} (Demo)`,
+            phone: "0532 000 00 00",
+            type: "INDIVIDUAL",
+            isDemo: true,
+          },
+        });
+
+        const firstStage = validated.workflowStages[0]?.key ?? "new";
+        const secondStage = validated.workflowStages[1]?.key ?? firstStage;
+        const inThreeDays = new Date(Date.now() + 3 * 86400 * 1000);
+        const inSevenDays = new Date(Date.now() + 7 * 86400 * 1000);
+
+        await tx.workOrder.createMany({
+          data: [
+            {
+              tenantId: input.tenantId,
+              orderNo: "DEMO-001",
+              customerId: demoCustomer.id,
+              title: `Örnek ${validated.terminology.workOrder} #1`,
+              stageKey: firstStage,
+              dueDate: inThreeDays,
+              totalAmount: 25000,
+              isDemo: true,
+            },
+            {
+              tenantId: input.tenantId,
+              orderNo: "DEMO-002",
+              customerId: demoCustomer.id,
+              title: `Örnek ${validated.terminology.workOrder} #2`,
+              stageKey: secondStage,
+              dueDate: inSevenDays,
+              totalAmount: 42000,
+              isDemo: true,
+            },
+          ],
+        });
+      }
+    }
+
     return created;
   });
 }

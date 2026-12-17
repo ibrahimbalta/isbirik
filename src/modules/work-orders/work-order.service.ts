@@ -20,6 +20,7 @@ export const createWorkOrderSchema = z.object({
   reminderDate: z.string().optional(),
   reminderNote: z.string().trim().max(200).optional(),
   totalAmount: z.number().min(0).default(0),
+  linkedRecordId: z.string().uuid().optional().or(z.literal("")),
   customData: z.record(z.unknown()).default({}),
   items: z
     .array(
@@ -101,6 +102,7 @@ export async function createWorkOrder(
         reminderDate: input.reminderDate ? new Date(input.reminderDate) : null,
         reminderNote: input.reminderNote || null,
         totalAmount: input.totalAmount,
+        linkedRecordId: input.linkedRecordId || null,
         customData: input.customData as Prisma.InputJsonValue,
         items: {
           create: input.items.map((it) => ({
@@ -363,5 +365,80 @@ export async function updateWorkOrderReminder(
     });
 
     return updated;
+  });
+}
+
+export const updateWorkOrderSchema = z.object({
+  title: z.string().trim().min(2).max(160).optional(),
+  totalAmount: z.number().min(0).optional(),
+  dueDate: z.string().nullable().optional(),
+});
+
+export async function updateWorkOrderDetails(
+  tenantId: string,
+  actorUserId: string,
+  workOrderId: string,
+  rawInput: z.infer<typeof updateWorkOrderSchema>
+) {
+  const input = updateWorkOrderSchema.parse(rawInput);
+
+  return withTenantContext(tenantId, async (tx) => {
+    const existing = await tx.workOrder.findFirst({
+      where: { id: workOrderId, tenantId },
+    });
+    if (!existing) {
+      throw new BusinessRuleError("WORK_ORDER_NOT_FOUND", "İş emri bulunamadı.", 404);
+    }
+
+    const updated = await tx.workOrder.update({
+      where: { id: existing.id },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.totalAmount !== undefined ? { totalAmount: input.totalAmount } : {}),
+        ...(input.dueDate !== undefined
+          ? { dueDate: input.dueDate ? new Date(input.dueDate) : null }
+          : {}),
+      },
+    });
+
+    await writeAuditLog(tx, {
+      tenantId,
+      actorUserId,
+      action: "WORK_ORDER_UPDATED",
+      entityType: "WorkOrder",
+      entityId: existing.id,
+      beforeJson: { title: existing.title, totalAmount: Number(existing.totalAmount) },
+      afterJson: { title: updated.title, totalAmount: Number(updated.totalAmount) },
+    });
+
+    return updated;
+  });
+}
+
+export async function deleteWorkOrder(
+  tenantId: string,
+  actorUserId: string,
+  workOrderId: string
+) {
+  return withTenantContext(tenantId, async (tx) => {
+    const existing = await tx.workOrder.findFirst({
+      where: { id: workOrderId, tenantId },
+    });
+    if (!existing) {
+      throw new BusinessRuleError("WORK_ORDER_NOT_FOUND", "İş emri bulunamadı.", 404);
+    }
+
+    await tx.workOrder.delete({ where: { id: existing.id } });
+
+    await writeAuditLog(tx, {
+      tenantId,
+      actorUserId,
+      action: "WORK_ORDER_DELETED",
+      entityType: "WorkOrder",
+      entityId: existing.id,
+      beforeJson: { orderNo: existing.orderNo, title: existing.title },
+    });
+
+    return { ok: true };
   });
 }

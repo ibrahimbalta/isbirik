@@ -22,6 +22,11 @@ interface WorkOrderDetailModalProps {
     reminderNote: string | null,
     reminderSent: boolean
   ) => void;
+  onWorkOrderUpdated: (
+    workOrderId: string,
+    patch: { title: string; totalAmount: number; dueDate: string | null }
+  ) => void;
+  onWorkOrderDeleted: (workOrderId: string) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -80,8 +85,19 @@ export function WorkOrderDetailModal({
   onCostItemAdded,
   onPhotoAdded,
   onReminderUpdated,
+  onWorkOrderUpdated,
+  onWorkOrderDeleted,
   onNotify,
 }: WorkOrderDetailModalProps) {
+  const [editMode, setEditMode] = useState(false);
+  const [editTitle, setEditTitle] = useState(workOrder.title);
+  const [editAmount, setEditAmount] = useState(workOrder.totalAmount);
+  const [editDueDate, setEditDueDate] = useState(
+    workOrder.dueDate ? workOrder.dueDate.slice(0, 10) : ""
+  );
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
   const [collectAmount, setCollectAmount] = useState<number>(
     Math.max(0, workOrder.totalAmount - workOrder.paidAmount)
   );
@@ -227,13 +243,69 @@ export function WorkOrderDetailModal({
     onNotify("Bakım / garanti hatırlatması kaydedildi.");
   }
 
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/v1/work-orders/${workOrder.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: editTitle,
+          totalAmount: Number(editAmount),
+          dueDate: editDueDate || null,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        onNotify(json?.error?.message ?? "İş emri güncellenemedi.");
+        return;
+      }
+      onWorkOrderUpdated(workOrder.id, {
+        title: json.workOrder.title,
+        totalAmount: Number(json.workOrder.totalAmount),
+        dueDate: json.workOrder.dueDate ?? null,
+      });
+      setEditMode(false);
+      onNotify("İş emri bilgileri güncellendi.");
+    } catch {
+      onNotify("Sunucuya bağlanılamadı.");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleDeleteWorkOrder() {
+    if (!window.confirm(`${workOrder.orderNo} numaralı iş emrini kalıcı olarak silmek istiyor musunuz?`)) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/v1/work-orders/${workOrder.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        onNotify(json?.error?.message ?? "İş emri silinemedi.");
+        return;
+      }
+      onWorkOrderDeleted(workOrder.id);
+      onClose();
+      onNotify("İş emri silindi.");
+    } catch {
+      onNotify("Sunucuya bağlanılamadı.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const balanceWaMsg = `Merhaba ${workOrder.customer.name},\n${tenantName} — ${workOrder.orderNo} (${workOrder.title}) siparişinizin kalan bakiyesi ₺${remaining.toLocaleString("tr-TR")} olarak görünmektedir. Bilginize sunar, iyi günler dileriz.`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/50 backdrop-blur-[2px] p-4 overflow-y-auto">
       <div className="w-full max-w-2xl rounded-2xl bg-white border hairline shadow-2xl overflow-hidden my-6">
         {/* Header */}
-        <div className="px-6 py-4 bg-[#FAF9F6] border-b hairline flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#FAF9F6] border-b hairline flex items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-mono-code text-[#78716C]">
               <span>{workOrder.orderNo}</span>
@@ -247,16 +319,91 @@ export function WorkOrderDetailModal({
               {workOrder.title} — {workOrder.customer.name}
             </h3>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-[#78716C] hover:text-[#141413] text-base px-2 cursor-pointer"
-          >
-            ✕
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEditMode((v) => !v)}
+              className="px-2.5 py-1 rounded border hairline bg-white hover:bg-[#FAF9F6] text-[11.5px] font-medium text-[#141413] cursor-pointer"
+            >
+              {editMode ? "Vazgeç" : "Düzenle"}
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={handleDeleteWorkOrder}
+              className="px-2.5 py-1 rounded border border-[#C2592B]/30 bg-[#C2592B]/10 hover:bg-[#C2592B]/20 text-[11.5px] font-medium text-[#C2592B] cursor-pointer"
+            >
+              {deleting ? "Siliniyor..." : "Sil"}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-[#78716C] hover:text-[#141413] text-base px-2 cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         <div className="p-6 space-y-6 max-h-[78vh] overflow-y-auto">
+          {editMode && (
+            <form
+              onSubmit={handleSaveEdit}
+              className="rounded-xl border border-[#0F3D2E]/30 bg-[#0F3D2E]/[0.03] p-4 space-y-3"
+            >
+              <div className="text-[13px] font-semibold text-[#0F3D2E]">
+                İş Emri Bilgilerini Düzenle
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="sm:col-span-3">
+                  <label className="block text-[11px] text-[#57534E] mb-1">
+                    İş / Sipariş Başlığı
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="w-full rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#57534E] mb-1">
+                    Toplam Tutar (₺)
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={editAmount}
+                    onChange={(e) => setEditAmount(Number(e.target.value))}
+                    className="w-full rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#57534E] mb-1">
+                    Termin / Teslim Tarihi
+                  </label>
+                  <input
+                    type="date"
+                    value={editDueDate}
+                    onChange={(e) => setEditDueDate(e.target.value)}
+                    className="w-full rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px]"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <button
+                    disabled={savingEdit}
+                    type="submit"
+                    className="w-full px-3 py-1.5 rounded-md bg-[#0F3D2E] hover:bg-[#0B2E22] text-[#FAF9F6] text-[12.5px] font-medium cursor-pointer"
+                  >
+                    {savingEdit ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
           {/* 1. Balance & 3. Profitability Summary Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 border hairline rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E2DC] bg-[#FAF9F6]/60 text-[12px]">
             <div className="p-3">

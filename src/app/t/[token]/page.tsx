@@ -24,13 +24,27 @@ export default async function PublicTrackingPage({
     <div className="min-h-screen bg-[#FAF9F6] text-[#141413] py-10 px-4">
       <div className="max-w-md mx-auto rounded-2xl border hairline bg-white overflow-hidden shadow-[0_16px_44px_-24px_rgba(20,20,19,0.2)]">
         {/* Header */}
-        <div className="bg-[#0F3D2E] text-[#FAF9F6] px-6 py-5 space-y-1">
+        <div className="bg-[#0F3D2E] text-[#FAF9F6] px-6 py-5 space-y-2">
           <div className="flex items-center justify-between text-[11px] opacity-80">
             <span>Canlı Sipariş Takibi</span>
             <span className="font-mono-code">{tracking.referenceNo}</span>
           </div>
-          <h1 className="text-[18px] font-semibold">{tracking.companyName}</h1>
-          <p className="text-[13px] opacity-90">{tracking.title}</p>
+          <div className="flex items-center gap-3">
+            {tracking.companyLogoUrl && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={tracking.companyLogoUrl}
+                alt={tracking.companyName}
+                className="h-10 max-w-24 object-contain rounded bg-white p-1 shrink-0"
+              />
+            )}
+            <div>
+              <h1 className="text-[18px] font-semibold leading-tight">
+                {tracking.companyName}
+              </h1>
+              <p className="text-[13px] opacity-90">{tracking.title}</p>
+            </div>
+          </div>
         </div>
 
         {/* Body */}
@@ -163,6 +177,17 @@ export default async function PublicTrackingPage({
               </div>
             )}
           </div>
+
+          {tracking.companyIban && (
+            <div className="rounded-lg bg-[#FAF9F6] border hairline p-3 text-center space-y-1">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#78716C]">
+                Ödeme için Havale / EFT IBAN
+              </div>
+              <div className="font-mono text-[12px] font-medium text-[#141413] select-all break-all">
+                {tracking.companyIban}
+              </div>
+            </div>
+          )}
 
           {tracking.companyPhone && (
             <div className="text-center text-[12px] text-[#78716C] pt-1">

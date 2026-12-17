@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getVerifiedTenantSession } from "@/core/auth/session";
 import { hasPermission } from "@/core/auth/rbac";
+import { isSuperAdminEmail } from "@/core/auth/super-admin";
+import { prisma } from "@/core/db/prisma";
 import { getActiveTenantBlueprint } from "@/core/sector-engine/config.service";
 import { listCustomers } from "@/modules/customers/customer.service";
 import { listCatalogItems } from "@/modules/inventory/inventory.service";
@@ -57,24 +59,57 @@ export default async function TenantAppPage() {
   }
 
   const canManageTeam = hasPermission(session.role, "members:manage");
+  const isSuperAdmin = isSuperAdminEmail(session.email);
 
-  const [customers, catalog, quotes, workOrders, finance, members, customRecords] =
-    await Promise.all([
-      listCustomers(session.tenantId),
-      listCatalogItems(session.tenantId),
-      listQuotes(session.tenantId),
-      listWorkOrders(session.tenantId),
-      listFinancialEntries(session.tenantId),
-      canManageTeam ? listTenantMembers(session.tenantId) : Promise.resolve([]),
-      listCustomRecords(session.tenantId),
-    ]);
+  const [
+    tenantRecord,
+    customers,
+    catalog,
+    quotes,
+    workOrders,
+    finance,
+    members,
+    customRecords,
+  ] = await Promise.all([
+    prisma.tenant.findUnique({
+      where: { id: session.tenantId },
+      select: {
+        name: true,
+        phone: true,
+        address: true,
+        iban: true,
+        logoUrl: true,
+        planCode: true,
+        trialEndsAt: true,
+      },
+    }),
+    listCustomers(session.tenantId),
+    listCatalogItems(session.tenantId),
+    listQuotes(session.tenantId),
+    listWorkOrders(session.tenantId),
+    listFinancialEntries(session.tenantId),
+    canManageTeam ? listTenantMembers(session.tenantId) : Promise.resolve([]),
+    listCustomRecords(session.tenantId),
+  ]);
 
   return (
     <DynamicWorkspaceShell
-      tenantName={session.tenantName}
+      tenantName={tenantRecord?.name ?? session.tenantName}
+      tenantProfile={{
+        name: tenantRecord?.name ?? session.tenantName,
+        phone: tenantRecord?.phone ?? null,
+        address: tenantRecord?.address ?? null,
+        iban: tenantRecord?.iban ?? null,
+        logoUrl: tenantRecord?.logoUrl ?? null,
+        planCode: tenantRecord?.planCode ?? "trial",
+        trialEndsAt: tenantRecord?.trialEndsAt
+          ? tenantRecord.trialEndsAt.toISOString()
+          : null,
+      }}
       userFullName={session.fullName}
       userRole={session.role}
       canManageTeam={canManageTeam}
+      isSuperAdmin={isSuperAdmin}
       configVersion={activeConfig.version}
       blueprint={activeConfig.blueprint}
       initialCustomers={customers.map((c) => ({
@@ -82,6 +117,7 @@ export default async function TenantAppPage() {
         name: c.name,
         phone: c.phone,
         type: c.type,
+        isDemo: c.isDemo,
       }))}
       initialCatalog={catalog.map((i) => ({
         id: i.id,
@@ -129,6 +165,8 @@ export default async function TenantAppPage() {
         reminderDate: w.reminderDate ? w.reminderDate.toISOString() : null,
         reminderNote: w.reminderNote,
         reminderSent: w.reminderSent,
+        isDemo: w.isDemo,
+        linkedRecordId: w.linkedRecordId,
         customer: w.customer,
         customData: (w.customData ?? {}) as Record<string, unknown>,
         items: w.items.map((it) => ({

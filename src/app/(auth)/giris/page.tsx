@@ -75,9 +75,17 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-[12px] font-medium text-[#57534E] mb-1">
-                Şifre
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[12px] font-medium text-[#57534E]">
+                  Şifre
+                </label>
+                <Link
+                  href="/sifremi-unuttum"
+                  className="text-[11px] text-[#0F3D2E] hover:underline"
+                >
+                  Şifremi unuttum
+                </Link>
+              </div>
               <input
                 required
                 type="password"

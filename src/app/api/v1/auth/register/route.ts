@@ -69,6 +69,8 @@ export async function POST(request: Request) {
           phone,
           currency: "TRY",
           timezone: "Europe/Istanbul",
+          planCode: "trial",
+          trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
         },
       });
 

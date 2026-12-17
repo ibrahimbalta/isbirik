@@ -25,7 +25,9 @@ export default async function PrintWorkOrderPage({
         include: {
           customer: true,
           items: true,
-          tenant: { select: { name: true, phone: true, address: true } },
+          tenant: {
+            select: { name: true, phone: true, address: true, iban: true, logoUrl: true },
+          },
         },
       })
     ),
@@ -53,7 +55,16 @@ export default async function PrintWorkOrderPage({
         {/* Document Header */}
         <div className="flex items-start justify-between border-b hairline pb-6">
           <div className="space-y-1">
-            <IsbirikLogo variant="light" />
+            {wo.tenant.logoUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={wo.tenant.logoUrl}
+                alt={wo.tenant.name}
+                className="max-h-14 max-w-44 object-contain"
+              />
+            ) : (
+              <IsbirikLogo variant="light" />
+            )}
             <div className="text-[16px] font-semibold text-[#141413] pt-2">
               {wo.tenant.name}
             </div>
@@ -145,8 +156,20 @@ export default async function PrintWorkOrderPage({
           </table>
         )}
 
-        {/* Total */}
-        <div className="flex justify-end pt-4 border-t hairline">
+        {/* Total & Payment IBAN */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-4 border-t hairline">
+          <div className="text-[12px] text-[#57534E] space-y-0.5">
+            {wo.tenant.iban && (
+              <>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#78716C]">
+                  Havale / EFT IBAN
+                </div>
+                <div className="font-mono font-medium text-[#141413]">
+                  {wo.tenant.iban}
+                </div>
+              </>
+            )}
+          </div>
           <div className="w-64 flex items-center justify-between text-[15px]">
             <span className="text-[#57534E]">Toplam Tutar</span>
             <span className="font-bold tabular text-[18px] text-[#0F3D2E]">
