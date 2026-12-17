@@ -40,16 +40,16 @@ export function IsbirikLogo({
             style={{ color: isDark ? "#FAF9F6" : "#0F3D2E" }}
             aria-label="İşbirik"
           >
-            {/* Custom capsule İ matching the emblem's signature dot + pill */}
+            {/* Custom tall capital capsule İ matching the emblem's signature dot + pill */}
             <svg
-              className="w-[8px] h-[20px] mr-[1.5px] shrink-0 translate-y-[1.5px]"
-              viewBox="0 0 12 28"
+              className="w-[8.5px] h-[25px] mr-[2px] shrink-0 translate-y-[1px]"
+              viewBox="0 0 12 34"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
             >
-              <circle cx="6" cy="4.5" r="3.8" fill={dotFill} />
-              <rect x="2.2" y="10.8" width="7.6" height="16.4" rx="3.8" fill={primaryBar} />
+              <circle cx="6" cy="4.2" r="3.4" fill={dotFill} />
+              <rect x="2.4" y="10" width="7.2" height="23.2" rx="3.6" fill={primaryBar} />
             </svg>
             <span>şbirik</span>
           </span>
