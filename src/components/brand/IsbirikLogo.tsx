@@ -19,10 +19,10 @@ export function IsbirikLogo({
   const copperHighlight = "#DF7443";
 
   return (
-    <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+    <span className={`inline-flex items-center gap-3 select-none ${className}`}>
       {/* Custom Architectural Interlocking "ib" Workflow Mark */}
       <svg
-        className="w-9 h-9 shrink-0"
+        className="w-10 h-10 shrink-0"
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -84,28 +84,34 @@ export function IsbirikLogo({
 
       {showWordmark && (
         <span className="inline-flex flex-col leading-none">
-          <span className="inline-flex items-baseline text-[22px] tracking-[-0.045em]">
+          <span
+            className="inline-flex items-baseline text-[25px] tracking-[-0.04em]"
+            aria-label="İşbirik"
+          >
             <span
-              className="font-extrabold"
+              className="font-extrabold inline-flex items-baseline"
               style={{ color: primaryFill }}
             >
-              iş
+              <span className="relative inline-block">
+                I
+                <span
+                  className="absolute -top-[3px] left-1/2 -translate-x-1/2 w-[5.5px] h-[5.5px] rotate-45 rounded-[1px]"
+                  style={{ backgroundColor: copperFill }}
+                  aria-hidden="true"
+                />
+              </span>
+              ş
             </span>
             <span
-              className="font-semibold"
+              className="font-bold"
               style={{ color: isDark ? "#E7E5E4" : "#141413" }}
             >
               birik
             </span>
-            <span
-              className="inline-block w-1.5 h-1.5 rounded-[2px] ml-0.5 mb-[2px]"
-              style={{ backgroundColor: copperFill }}
-              aria-hidden="true"
-            />
           </span>
           <span
-            className="text-[10px] font-medium tracking-[0.01em] mt-0.5"
-            style={{ color: isDark ? "#A8A29E" : "#78716C" }}
+            className="text-[11.5px] font-medium tracking-[0.005em] mt-1"
+            style={{ color: isDark ? "#A8A29E" : "#57534E" }}
           >
             İşinizi basitçe yönetin
           </span>
