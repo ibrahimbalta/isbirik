@@ -80,10 +80,14 @@ export interface PublicTrackingSummary {
   title: string;
   customerFirstName: string;
   totalAmount: number;
+  paidAmount: number;
+  remainingBalance: number;
   currency: string;
   dueDate: string | null;
   currentStageKey?: string;
   stages?: { key: string; label: string; order: number }[];
+  deliveryApprovedAt?: string | null;
+  photos?: { id: string; label: string; dataUrl: string }[];
   quoteStatus?: string;
 }
 
@@ -120,7 +124,18 @@ export async function resolvePublicTrackingToken(
       if (link.entityType === "WORK_ORDER") {
         const wo = await tx.workOrder.findFirst({
           where: { id: link.entityId, tenantId: link.tenantId },
-          include: { customer: { select: { name: true } } },
+          include: {
+            customer: { select: { name: true } },
+            photos: {
+              select: { id: true, label: true, dataUrl: true },
+              orderBy: { createdAt: "desc" },
+              take: 6,
+            },
+            financialEntries: {
+              where: { type: "COLLECTION" },
+              select: { amount: true },
+            },
+          },
         });
         if (!wo) return null;
 
@@ -141,6 +156,12 @@ export async function resolvePublicTrackingToken(
             }))
           : [{ key: wo.stageKey, label: wo.stageKey, order: 1 }];
 
+        const totalAmount = Number(wo.totalAmount);
+        const paidAmount = wo.financialEntries.reduce(
+          (sum, e) => sum + Number(e.amount),
+          0
+        );
+
         return {
           entityType: "WORK_ORDER",
           companyName: link.tenant.name,
@@ -148,11 +169,17 @@ export async function resolvePublicTrackingToken(
           referenceNo: wo.orderNo,
           title: wo.title,
           customerFirstName: wo.customer.name.split(" ")[0] ?? "Müşteri",
-          totalAmount: Number(wo.totalAmount),
+          totalAmount,
+          paidAmount,
+          remainingBalance: Math.max(0, totalAmount - paidAmount),
           currency: link.tenant.currency,
           dueDate: wo.dueDate ? wo.dueDate.toISOString() : null,
           currentStageKey: wo.stageKey,
           stages,
+          deliveryApprovedAt: wo.deliveryApprovedAt
+            ? wo.deliveryApprovedAt.toISOString()
+            : null,
+          photos: wo.photos,
         };
       }
 
@@ -173,6 +200,8 @@ export async function resolvePublicTrackingToken(
         title: quote.lines[0]?.description ?? `Teklif ${quote.quoteNo}`,
         customerFirstName: quote.customer.name.split(" ")[0] ?? "Müşteri",
         totalAmount: Number(quote.total),
+        paidAmount: 0,
+        remainingBalance: Number(quote.total),
         currency: link.tenant.currency,
         dueDate: quote.validUntil ? quote.validUntil.toISOString() : null,
         quoteStatus: quote.status,
@@ -215,6 +244,54 @@ export async function approvePublicQuoteByToken(token: string) {
       entityType: "Quote",
       entityId: quote.id,
       afterJson: { quoteNo: quote.quoteNo, via: "public_tracking_link" },
+    });
+
+    return updated;
+  });
+}
+
+export async function confirmPublicDeliveryByToken(
+  token: string,
+  approverName?: string
+) {
+  const link = await prisma.publicTrackingLink.findUnique({
+    where: { token },
+  });
+
+  if (!link || !link.isActive || link.entityType !== "WORK_ORDER") {
+    throw new BusinessRuleError("INVALID_TOKEN", "Geçerli sipariş linki bulunamadı.", 404);
+  }
+
+  return withTenantContext(link.tenantId, async (tx) => {
+    const wo = await tx.workOrder.findFirst({
+      where: { id: link.entityId, tenantId: link.tenantId },
+    });
+
+    if (!wo) {
+      throw new BusinessRuleError("WORK_ORDER_NOT_FOUND", "İş emri bulunamadı.", 404);
+    }
+
+    if (wo.deliveryApprovedAt) {
+      return wo;
+    }
+
+    const updated = await tx.workOrder.update({
+      where: { id: wo.id },
+      data: {
+        deliveryApprovedAt: new Date(),
+        deliveryApprovedBy: approverName?.trim() || "Müşteri Dijital Onayı",
+      },
+    });
+
+    await writeAuditLog(tx, {
+      tenantId: link.tenantId,
+      action: "PUBLIC_DELIVERY_CONFIRMED",
+      entityType: "WorkOrder",
+      entityId: wo.id,
+      afterJson: {
+        orderNo: wo.orderNo,
+        approvedBy: updated.deliveryApprovedBy,
+      },
     });
 
     return updated;

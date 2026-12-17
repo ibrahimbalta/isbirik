@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { resolvePublicTrackingToken } from "@/modules/tracking/tracking.service";
 import { PublicQuoteApproveButton } from "@/components/tracking/PublicQuoteApproveButton";
+import { PublicDeliveryConfirmButton } from "@/components/tracking/PublicDeliveryConfirmButton";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function PublicTrackingPage({
         <div className="bg-[#0F3D2E] text-[#FAF9F6] px-6 py-5 space-y-1">
           <div className="flex items-center justify-between text-[11px] opacity-80">
             <span>Canlı Sipariş Takibi</span>
-            <span className="font-mono">{tracking.referenceNo}</span>
+            <span className="font-mono-code">{tracking.referenceNo}</span>
           </div>
           <h1 className="text-[18px] font-semibold">{tracking.companyName}</h1>
           <p className="text-[13px] opacity-90">{tracking.title}</p>
@@ -94,6 +95,33 @@ export default async function PublicTrackingPage({
             </div>
           )}
 
+          {/* Uploaded Before/After Photos */}
+          {tracking.photos && tracking.photos.length > 0 && (
+            <div className="space-y-2 pt-2 border-t hairline">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">
+                İş / Teslimat Fotoğrafları
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {tracking.photos.map((photo) => (
+                  <div
+                    key={photo.id}
+                    className="rounded-lg border hairline overflow-hidden bg-[#FAF9F6]"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={photo.dataUrl}
+                      alt={photo.label}
+                      className="w-full h-24 object-cover"
+                    />
+                    <div className="px-2 py-1 text-[11px] font-medium text-[#57534E]">
+                      {photo.label}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Quote Approval */}
           {tracking.entityType === "QUOTE" && tracking.quoteStatus && (
             <PublicQuoteApproveButton
@@ -102,16 +130,46 @@ export default async function PublicTrackingPage({
             />
           )}
 
-          <div className="pt-4 border-t hairline flex items-center justify-between text-[13px]">
-            <span className="text-[#78716C]">Toplam Tutar</span>
-            <span className="text-[16px] font-semibold tabular text-[#141413]">
-              ₺{tracking.totalAmount.toLocaleString("tr-TR")}
-            </span>
+          {/* Digital Delivery Confirmation for Work Orders */}
+          {tracking.entityType === "WORK_ORDER" && (
+            <PublicDeliveryConfirmButton
+              token={token}
+              initialApprovedAt={tracking.deliveryApprovedAt ?? null}
+            />
+          )}
+
+          {/* Financial Summary */}
+          <div className="pt-4 border-t hairline space-y-1.5 text-[13px]">
+            <div className="flex items-center justify-between">
+              <span className="text-[#78716C]">Toplam Tutar</span>
+              <span className="font-semibold tabular text-[#141413]">
+                ₺{tracking.totalAmount.toLocaleString("tr-TR")}
+              </span>
+            </div>
+            {tracking.entityType === "WORK_ORDER" && tracking.paidAmount > 0 && (
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-[#78716C]">Alınan Tahsilat</span>
+                <span className="font-medium tabular text-[#0F3D2E]">
+                  ₺{tracking.paidAmount.toLocaleString("tr-TR")}
+                </span>
+              </div>
+            )}
+            {tracking.entityType === "WORK_ORDER" && tracking.remainingBalance > 0 && (
+              <div className="flex items-center justify-between text-[13px] pt-1">
+                <span className="text-[#57534E] font-medium">Kalan Bakiye</span>
+                <span className="font-bold tabular text-[#C2592B]">
+                  ₺{tracking.remainingBalance.toLocaleString("tr-TR")}
+                </span>
+              </div>
+            )}
           </div>
 
           {tracking.companyPhone && (
             <div className="text-center text-[12px] text-[#78716C] pt-1">
-              İletişim: <span className="font-medium text-[#141413]">{tracking.companyPhone}</span>
+              İletişim:{" "}
+              <span className="font-medium text-[#141413]">
+                {tracking.companyPhone}
+              </span>
             </div>
           )}
         </div>

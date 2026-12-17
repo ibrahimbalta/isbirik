@@ -16,7 +16,9 @@ export const createWorkOrderSchema = z.object({
   title: z.string().trim().min(2).max(160),
   stageKey: z.string().min(2).max(40).optional(),
   priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
-  dueDate: z.string().datetime().optional(),
+  dueDate: z.string().optional(),
+  reminderDate: z.string().optional(),
+  reminderNote: z.string().trim().max(200).optional(),
   totalAmount: z.number().min(0).default(0),
   customData: z.record(z.unknown()).default({}),
   items: z
@@ -57,6 +59,11 @@ export async function listWorkOrders(tenantId: string) {
       include: {
         customer: { select: { id: true, name: true, phone: true } },
         items: true,
+        photos: { orderBy: { createdAt: "desc" } },
+        financialEntries: {
+          where: { type: "COLLECTION" },
+          select: { id: true, amount: true },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -91,6 +98,8 @@ export async function createWorkOrder(
         stageKey,
         priority: input.priority,
         dueDate: input.dueDate ? new Date(input.dueDate) : null,
+        reminderDate: input.reminderDate ? new Date(input.reminderDate) : null,
+        reminderNote: input.reminderNote || null,
         totalAmount: input.totalAmount,
         customData: input.customData as Prisma.InputJsonValue,
         items: {
@@ -206,5 +215,153 @@ export async function transitionWorkOrderStage(
       targetStageKey,
       blueprint
     );
+  });
+}
+
+export const addPhotoSchema = z.object({
+  label: z.string().trim().min(1).max(40).default("Fotoğraf"),
+  dataUrl: z
+    .string()
+    .startsWith("data:image/", "Geçerli bir görsel dosyası yükleyin.")
+    .max(600_000, "Görsel boyutu çok büyük (maks. 450 KB sıkıştırılmış)."),
+});
+
+export async function addWorkOrderPhoto(
+  tenantId: string,
+  actorUserId: string,
+  workOrderId: string,
+  rawInput: z.infer<typeof addPhotoSchema>
+) {
+  const input = addPhotoSchema.parse(rawInput);
+
+  return withTenantContext(tenantId, async (tx) => {
+    const wo = await tx.workOrder.findFirst({
+      where: { id: workOrderId, tenantId },
+      select: { id: true, orderNo: true },
+    });
+    if (!wo) {
+      throw new BusinessRuleError("WORK_ORDER_NOT_FOUND", "İş emri bulunamadı.", 404);
+    }
+
+    const photo = await tx.workOrderPhoto.create({
+      data: {
+        tenantId,
+        workOrderId: wo.id,
+        label: input.label,
+        dataUrl: input.dataUrl,
+      },
+    });
+
+    await writeAuditLog(tx, {
+      tenantId,
+      actorUserId,
+      action: "WORK_ORDER_PHOTO_ADDED",
+      entityType: "WorkOrderPhoto",
+      entityId: photo.id,
+      afterJson: { orderNo: wo.orderNo, label: photo.label },
+    });
+
+    return photo;
+  });
+}
+
+export const addWorkOrderCostItemSchema = z.object({
+  catalogItemId: z.string().uuid().optional(),
+  name: z.string().trim().min(1).max(140),
+  quantity: z.number().positive(),
+  unitCost: z.number().min(0),
+  deductFromStock: z.boolean().default(false),
+});
+
+export async function addWorkOrderCostItem(
+  tenantId: string,
+  actorUserId: string,
+  workOrderId: string,
+  rawInput: z.infer<typeof addWorkOrderCostItemSchema>
+) {
+  const input = addWorkOrderCostItemSchema.parse(rawInput);
+
+  return withTenantContext(tenantId, async (tx) => {
+    const wo = await tx.workOrder.findFirst({
+      where: { id: workOrderId, tenantId },
+      select: { id: true, orderNo: true },
+    });
+    if (!wo) {
+      throw new BusinessRuleError("WORK_ORDER_NOT_FOUND", "İş emri bulunamadı.", 404);
+    }
+
+    const item = await tx.workOrderItem.create({
+      data: {
+        tenantId,
+        workOrderId: wo.id,
+        catalogItemId: input.catalogItemId || null,
+        name: input.name,
+        quantity: input.quantity,
+        unitCost: input.unitCost,
+        deductFromStock: input.deductFromStock,
+      },
+    });
+
+    await writeAuditLog(tx, {
+      tenantId,
+      actorUserId,
+      action: "WORK_ORDER_COST_ITEM_ADDED",
+      entityType: "WorkOrderItem",
+      entityId: item.id,
+      afterJson: { orderNo: wo.orderNo, name: item.name, quantity: input.quantity, unitCost: input.unitCost },
+    });
+
+    return item;
+  });
+}
+
+export const updateReminderSchema = z.object({
+  reminderDate: z.string().nullable().optional(),
+  reminderNote: z.string().trim().max(200).nullable().optional(),
+  reminderSent: z.boolean().optional(),
+});
+
+export async function updateWorkOrderReminder(
+  tenantId: string,
+  actorUserId: string,
+  workOrderId: string,
+  rawInput: z.infer<typeof updateReminderSchema>
+) {
+  const input = updateReminderSchema.parse(rawInput);
+
+  return withTenantContext(tenantId, async (tx) => {
+    const wo = await tx.workOrder.findFirst({
+      where: { id: workOrderId, tenantId },
+      select: { id: true, orderNo: true },
+    });
+    if (!wo) {
+      throw new BusinessRuleError("WORK_ORDER_NOT_FOUND", "İş emri bulunamadı.", 404);
+    }
+
+    const updated = await tx.workOrder.update({
+      where: { id: wo.id },
+      data: {
+        ...(input.reminderDate !== undefined
+          ? { reminderDate: input.reminderDate ? new Date(input.reminderDate) : null }
+          : {}),
+        ...(input.reminderNote !== undefined ? { reminderNote: input.reminderNote } : {}),
+        ...(input.reminderSent !== undefined ? { reminderSent: input.reminderSent } : {}),
+      },
+    });
+
+    await writeAuditLog(tx, {
+      tenantId,
+      actorUserId,
+      action: "WORK_ORDER_REMINDER_UPDATED",
+      entityType: "WorkOrder",
+      entityId: wo.id,
+      afterJson: {
+        orderNo: wo.orderNo,
+        reminderDate: updated.reminderDate,
+        reminderSent: updated.reminderSent,
+      },
+    });
+
+    return updated;
   });
 }

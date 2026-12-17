@@ -114,10 +114,32 @@ export default async function TenantAppPage() {
         orderNo: w.orderNo,
         title: w.title,
         stageKey: w.stageKey,
+        dueDate: w.dueDate ? w.dueDate.toISOString() : null,
         totalAmount: Number(w.totalAmount),
+        paidAmount: w.financialEntries.reduce(
+          (sum, e) => sum + Number(e.amount),
+          0
+        ),
         stockDeducted: w.stockDeducted,
+        deliveryApprovedAt: w.deliveryApprovedAt
+          ? w.deliveryApprovedAt.toISOString()
+          : null,
+        reminderDate: w.reminderDate ? w.reminderDate.toISOString() : null,
+        reminderNote: w.reminderNote,
+        reminderSent: w.reminderSent,
         customer: w.customer,
         customData: (w.customData ?? {}) as Record<string, unknown>,
+        items: w.items.map((it) => ({
+          id: it.id,
+          name: it.name,
+          quantity: Number(it.quantity),
+          unitCost: Number(it.unitCost),
+        })),
+        photos: w.photos.map((p) => ({
+          id: p.id,
+          label: p.label,
+          dataUrl: p.dataUrl,
+        })),
       }))}
       initialFinance={finance.map((f) => ({
         id: f.id,

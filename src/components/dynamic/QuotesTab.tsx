@@ -126,10 +126,25 @@ export function QuotesTab({
       orderNo: data.workOrder.orderNo,
       title: data.workOrder.title,
       stageKey: data.workOrder.stageKey,
+      dueDate: data.workOrder.dueDate ?? null,
       totalAmount: Number(data.workOrder.totalAmount),
+      paidAmount: 0,
       stockDeducted: data.workOrder.stockDeducted,
+      deliveryApprovedAt: null,
+      reminderDate: null,
+      reminderNote: null,
+      reminderSent: false,
       customer: quote?.customer ?? { id: "", name: "Müşteri", phone: null },
       customData: (data.workOrder.customData ?? {}) as Record<string, unknown>,
+      items: (data.workOrder.items ?? []).map(
+        (it: { id: string; name: string; quantity: unknown; unitCost: unknown }) => ({
+          id: it.id,
+          name: it.name,
+          quantity: Number(it.quantity),
+          unitCost: Number(it.unitCost),
+        })
+      ),
+      photos: [],
     });
     onNotify(`${workOrderLabel} oluşturuldu (${data.workOrder.orderNo}).`);
   }

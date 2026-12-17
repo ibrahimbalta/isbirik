@@ -106,6 +106,7 @@ model Tenant {
   quoteLines            QuoteLine[]
   workOrders            WorkOrder[]
   workOrderItems        WorkOrderItem[]
+  workOrderPhotos       WorkOrderPhoto[]
   inventoryMovements    InventoryMovement[]
   financialEntries      FinancialEntry[]
   publicTrackingLinks   PublicTrackingLink[]
@@ -267,15 +268,21 @@ model WorkOrder {
   assignedUserId String?   @map("assigned_user_id") @db.Uuid
   dueDate        DateTime? @map("due_date")
   totalAmount    Decimal   @default(0) @map("total_amount") @db.Decimal(14, 2)
-  customData     Json      @default("{}") @map("custom_data")
-  stockDeducted  Boolean   @default(false) @map("stock_deducted")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
+  customData         Json      @default("{}") @map("custom_data")
+  stockDeducted      Boolean   @default(false) @map("stock_deducted")
+  deliveryApprovedAt DateTime? @map("delivery_approved_at")
+  deliveryApprovedBy String?   @map("delivery_approved_by")
+  reminderDate       DateTime? @map("reminder_date")
+  reminderNote       String?   @map("reminder_note")
+  reminderSent       Boolean   @default(false) @map("reminder_sent")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
 
   tenant           Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   customer         Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
   quote            Quote?           @relation(fields: [quoteId], references: [id], onDelete: SetNull)
   items            WorkOrderItem[]
+  photos           WorkOrderPhoto[]
   financialEntries FinancialEntry[]
 
   @@unique([tenantId, orderNo])
@@ -299,6 +306,21 @@ model WorkOrderItem {
 
   @@index([tenantId])
   @@map("work_order_items")
+}
+
+model WorkOrderPhoto {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  workOrderId String   @map("work_order_id") @db.Uuid
+  label       String   @default("Fotoğraf")
+  dataUrl     String   @map("data_url")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, workOrderId])
+  @@map("work_order_photos")
 }
 
 model InventoryMovement {

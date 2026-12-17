@@ -35,6 +35,7 @@ DECLARE
     'quote_lines',
     'work_orders',
     'work_order_items',
+    'work_order_photos',
     'inventory_movements',
     'financial_entries',
     'public_tracking_links',

@@ -9,6 +9,8 @@ import { DynamicFieldInput } from "./DynamicFieldInput";
 import { QuotesTab, WorkspaceQuote } from "./QuotesTab";
 import { InventoryTab } from "./InventoryTab";
 import { TeamTab, WorkspaceMember } from "./TeamTab";
+import { WorkOrderDetailModal } from "./WorkOrderDetailModal";
+import { RemindersTab } from "./RemindersTab";
 
 export interface WorkspaceCustomer {
   id: string;
@@ -37,10 +39,18 @@ export interface WorkspaceWorkOrder {
   orderNo: string;
   title: string;
   stageKey: string;
+  dueDate: string | null;
   totalAmount: number;
+  paidAmount: number;
   stockDeducted: boolean;
+  deliveryApprovedAt: string | null;
+  reminderDate: string | null;
+  reminderNote: string | null;
+  reminderSent: boolean;
   customer: { id: string; name: string; phone: string | null };
   customData: Record<string, unknown>;
+  items: { id: string; name: string; quantity: number; unitCost: number }[];
+  photos: { id: string; label: string; dataUrl: string }[];
 }
 
 export interface WorkspaceFinancialEntry {
@@ -97,16 +107,21 @@ export function DynamicWorkspaceShell({
     whatsappUrl: string;
     message: string;
   } | null>(null);
+  const [selectedWorkOrderId, setSelectedWorkOrderId] = useState<string | null>(
+    null
+  );
 
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
   const [newWorkOrder, setNewWorkOrder] = useState<{
     customerId: string;
     title: string;
+    dueDate: string;
     totalAmount: number;
     customData: Record<string, unknown>;
   }>({
     customerId: initialCustomers[0]?.id ?? "",
     title: "",
+    dueDate: "",
     totalAmount: 0,
     customData: {},
   });
@@ -162,13 +177,29 @@ export function DynamicWorkspaceShell({
     }
     const created: WorkspaceWorkOrder = {
       ...data.workOrder,
+      dueDate: data.workOrder.dueDate ?? null,
       totalAmount: Number(data.workOrder.totalAmount),
+      paidAmount: 0,
+      deliveryApprovedAt: null,
+      reminderDate: data.workOrder.reminderDate ?? null,
+      reminderNote: data.workOrder.reminderNote ?? null,
+      reminderSent: false,
       customData: (data.workOrder.customData ?? {}) as Record<string, unknown>,
+      items: (data.workOrder.items ?? []).map(
+        (it: { id: string; name: string; quantity: unknown; unitCost: unknown }) => ({
+          id: it.id,
+          name: it.name,
+          quantity: Number(it.quantity),
+          unitCost: Number(it.unitCost),
+        })
+      ),
+      photos: [],
     };
     setWorkOrders([created, ...workOrders]);
     setNewWorkOrder((prev) => ({
       ...prev,
       title: "",
+      dueDate: "",
       totalAmount: 0,
       customData: {},
     }));
@@ -270,6 +301,33 @@ export function DynamicWorkspaceShell({
     return `${workOrders.length}`;
   }
 
+  const terminalStageKeys = new Set(
+    blueprint.workflowStages.filter((s) => s.isTerminal).map((s) => s.key)
+  );
+  const nowMs = Date.now();
+  const overdueOrders = workOrders.filter(
+    (w) =>
+      w.dueDate &&
+      !terminalStageKeys.has(w.stageKey) &&
+      new Date(w.dueDate).getTime() < nowMs
+  );
+  const dueSoonOrders = workOrders.filter(
+    (w) =>
+      w.dueDate &&
+      !terminalStageKeys.has(w.stageKey) &&
+      new Date(w.dueDate).getTime() >= nowMs &&
+      new Date(w.dueDate).getTime() <= nowMs + 7 * 86400 * 1000
+  );
+  const totalReceivable = workOrders.reduce(
+    (sum, w) => sum + Math.max(0, w.totalAmount - w.paidAmount),
+    0
+  );
+  const pendingRemindersCount = workOrders.filter(
+    (w) => w.reminderDate && !w.reminderSent
+  ).length;
+  const selectedWorkOrder =
+    workOrders.find((w) => w.id === selectedWorkOrderId) ?? null;
+
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#141413] flex flex-col">
       {/* Topbar */}
@@ -332,6 +390,23 @@ export function DynamicWorkspaceShell({
               );
             })}
 
+            <button
+              type="button"
+              onClick={() => setActiveNav("reminders")}
+              className={`px-3 py-2 rounded-md text-left whitespace-nowrap flex items-center justify-between transition cursor-pointer ${
+                activeNav === "reminders"
+                  ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                  : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+              }`}
+            >
+              <span>Bakım & Hatırlatma</span>
+              {pendingRemindersCount > 0 && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#C2592B] text-white font-semibold">
+                  {pendingRemindersCount}
+                </span>
+              )}
+            </button>
+
             {canManageTeam && (
               <button
                 type="button"
@@ -350,6 +425,34 @@ export function DynamicWorkspaceShell({
 
         {/* Workspace Content */}
         <main className="lg:col-span-9 xl:col-span-10 p-5 sm:p-7 space-y-6">
+          {/* Overdue / Upcoming Due / Receivable Alert Strip */}
+          {(overdueOrders.length > 0 ||
+            dueSoonOrders.length > 0 ||
+            totalReceivable > 0) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border hairline bg-white px-4 py-3 text-[12.5px]">
+              <div className="flex flex-wrap items-center gap-3">
+                {overdueOrders.length > 0 && (
+                  <span className="px-2.5 py-1 rounded-md bg-[#C2592B]/12 text-[#C2592B] font-semibold">
+                    Geciken Termin: {overdueOrders.length} iş
+                  </span>
+                )}
+                {dueSoonOrders.length > 0 && (
+                  <span className="px-2.5 py-1 rounded-md bg-[#0F3D2E]/10 text-[#0F3D2E] font-medium">
+                    7 Gün İçinde Teslim: {dueSoonOrders.length} iş
+                  </span>
+                )}
+              </div>
+              {totalReceivable > 0 && (
+                <div className="text-[#57534E]">
+                  Toplam Kalan Alacak:{" "}
+                  <strong className="text-[#C2592B] tabular">
+                    ₺{totalReceivable.toLocaleString("tr-TR")}
+                  </strong>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Dynamic KPI Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 border hairline rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E5E2DC] bg-white">
             {blueprint.dashboardWidgets.map((w, idx) => (
@@ -378,7 +481,7 @@ export function DynamicWorkspaceShell({
                 <div className="text-[14px] font-semibold text-[#141413]">
                   Yeni {blueprint.terminology.workOrder}
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
                   <div>
                     <label className="block text-[12px] font-medium text-[#57534E] mb-1">
                       {blueprint.terminology.customer} *
@@ -432,6 +535,22 @@ export function DynamicWorkspaceShell({
                         setNewWorkOrder({
                           ...newWorkOrder,
                           totalAmount: Number(e.target.value),
+                        })
+                      }
+                      className="w-full rounded-md border hairline px-3 py-2 text-[13px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#57534E] mb-1">
+                      Termin / Teslim Tarihi
+                    </label>
+                    <input
+                      type="date"
+                      value={newWorkOrder.dueDate}
+                      onChange={(e) =>
+                        setNewWorkOrder({
+                          ...newWorkOrder,
+                          dueDate: e.target.value,
                         })
                       }
                       className="w-full rounded-md border hairline px-3 py-2 text-[13px]"
@@ -508,6 +627,34 @@ export function DynamicWorkspaceShell({
                             <div className="text-[11px] text-[#57534E]">
                               {wo.customer.name}
                             </div>
+                            <div className="flex flex-wrap gap-1.5 text-[10px]">
+                              {Math.max(0, wo.totalAmount - wo.paidAmount) > 0 && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#C2592B]/10 text-[#C2592B] font-semibold tabular">
+                                  Kalan: ₺
+                                  {Math.max(
+                                    0,
+                                    wo.totalAmount - wo.paidAmount
+                                  ).toLocaleString("tr-TR")}
+                                </span>
+                              )}
+                              {wo.dueDate && (
+                                <span
+                                  className={`px-1.5 py-0.5 rounded tabular ${
+                                    !terminalStageKeys.has(wo.stageKey) &&
+                                    new Date(wo.dueDate).getTime() < nowMs
+                                      ? "bg-[#C2592B] text-white font-semibold"
+                                      : "bg-[#FAF9F6] border hairline text-[#57534E]"
+                                  }`}
+                                >
+                                  {new Date(wo.dueDate).toLocaleDateString("tr-TR")}
+                                </span>
+                              )}
+                              {wo.deliveryApprovedAt && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#0F3D2E]/10 text-[#0F3D2E] font-semibold">
+                                  ✓ Onaylı
+                                </span>
+                              )}
+                            </div>
                             <select
                               value={wo.stageKey}
                               onChange={(e) =>
@@ -524,10 +671,17 @@ export function DynamicWorkspaceShell({
                             <div className="flex items-center justify-between pt-1.5 border-t border-[#F0EDE6] text-[11px]">
                               <button
                                 type="button"
+                                onClick={() => setSelectedWorkOrderId(wo.id)}
+                                className="text-[#141413] font-semibold hover:underline cursor-pointer"
+                              >
+                                Detay / Kâr
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => handleShareTrackingLink(wo.id)}
                                 className="text-[#0F3D2E] font-medium hover:underline cursor-pointer"
                               >
-                                WhatsApp Link
+                                WhatsApp
                               </button>
                               <Link
                                 href={`/app/print/work-order/${wo.id}`}
@@ -587,17 +741,36 @@ export function DynamicWorkspaceShell({
               </form>
 
               <div className="rounded-xl border hairline bg-white divide-y divide-[#E5E2DC]">
-                {customers.map((c) => (
-                  <div
-                    key={c.id}
-                    className="px-5 py-3.5 flex items-center justify-between text-[13px]"
-                  >
-                    <span className="font-medium">{c.name}</span>
-                    <span className="text-[#78716C] tabular">
-                      {c.phone || "—"}
-                    </span>
-                  </div>
-                ))}
+                {customers.map((c) => {
+                  const custBalance = workOrders
+                    .filter((w) => w.customer.id === c.id)
+                    .reduce(
+                      (sum, w) => sum + Math.max(0, w.totalAmount - w.paidAmount),
+                      0
+                    );
+                  return (
+                    <div
+                      key={c.id}
+                      className="px-5 py-3.5 flex items-center justify-between text-[13px]"
+                    >
+                      <div>
+                        <span className="font-medium">{c.name}</span>
+                        <span className="ml-3 text-[12px] text-[#78716C] tabular">
+                          {c.phone || "—"}
+                        </span>
+                      </div>
+                      <span
+                        className={`text-[12px] font-semibold tabular ${
+                          custBalance > 0 ? "text-[#C2592B]" : "text-[#0F3D2E]"
+                        }`}
+                      >
+                        {custBalance > 0
+                          ? `Kalan: ₺${custBalance.toLocaleString("tr-TR")}`
+                          : "Bakiye ₺0"}
+                      </span>
+                    </div>
+                  );
+                })}
                 {customers.length === 0 && (
                   <div className="p-6 text-center text-[13px] text-[#78716C]">
                     Henüz kayıt bulunmuyor.
@@ -752,6 +925,22 @@ export function DynamicWorkspaceShell({
             </div>
           )}
 
+          {/* REMINDERS VIEW */}
+          {activeNav === "reminders" && (
+            <RemindersTab
+              tenantName={tenantName}
+              workOrders={workOrders}
+              onMarkSent={(id) =>
+                setWorkOrders((prev) =>
+                  prev.map((w) =>
+                    w.id === id ? { ...w, reminderSent: true } : w
+                  )
+                )
+              }
+              onNotify={notify}
+            />
+          )}
+
           {/* TEAM & ROLES VIEW */}
           {activeNav === "team" && canManageTeam && (
             <TeamTab
@@ -762,6 +951,50 @@ export function DynamicWorkspaceShell({
           )}
         </main>
       </div>
+
+      {selectedWorkOrder && (
+        <WorkOrderDetailModal
+          workOrder={selectedWorkOrder}
+          tenantName={tenantName}
+          onClose={() => setSelectedWorkOrderId(null)}
+          onCollectionAdded={(woId, amount) => {
+            setWorkOrders((prev) =>
+              prev.map((w) =>
+                w.id === woId ? { ...w, paidAmount: w.paidAmount + amount } : w
+              )
+            );
+          }}
+          onCostItemAdded={(woId, item) => {
+            setWorkOrders((prev) =>
+              prev.map((w) =>
+                w.id === woId ? { ...w, items: [...w.items, item] } : w
+              )
+            );
+          }}
+          onPhotoAdded={(woId, photo) => {
+            setWorkOrders((prev) =>
+              prev.map((w) =>
+                w.id === woId ? { ...w, photos: [photo, ...w.photos] } : w
+              )
+            );
+          }}
+          onReminderUpdated={(woId, rDate, rNote, rSent) => {
+            setWorkOrders((prev) =>
+              prev.map((w) =>
+                w.id === woId
+                  ? {
+                      ...w,
+                      reminderDate: rDate,
+                      reminderNote: rNote,
+                      reminderSent: rSent,
+                    }
+                  : w
+              )
+            );
+          }}
+          onNotify={notify}
+        />
+      )}
 
       {shareModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/45 backdrop-blur-[2px] p-4">
