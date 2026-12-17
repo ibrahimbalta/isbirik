@@ -3,6 +3,16 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  BarChart3,
+  CalendarDays,
+  DatabaseBackup,
+  LayoutDashboard,
+  Menu,
+  Truck,
+  Wallet,
+  X,
+} from "lucide-react";
 import { WorkspaceBlueprint } from "@/core/sector-engine/blueprint.schema";
 import { IsbirikLogo } from "@/components/brand/IsbirikLogo";
 import { DynamicFieldInput } from "./DynamicFieldInput";
@@ -11,6 +21,10 @@ import { InventoryTab } from "./InventoryTab";
 import { TeamTab, WorkspaceMember } from "./TeamTab";
 import { WorkOrderDetailModal } from "./WorkOrderDetailModal";
 import { RemindersTab } from "./RemindersTab";
+import { CalendarTab } from "./CalendarTab";
+import { SuppliersTab } from "./SuppliersTab";
+import { AnalyticsTab } from "./AnalyticsTab";
+import { BackupTab } from "./BackupTab";
 
 export interface WorkspaceCustomer {
   id: string;
@@ -130,6 +144,7 @@ export function DynamicWorkspaceShell({
   const [selectedWorkOrderId, setSelectedWorkOrderId] = useState<string | null>(
     null
   );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
   const [newWorkOrder, setNewWorkOrder] = useState<{
@@ -386,65 +401,128 @@ export function DynamicWorkspaceShell({
 
       {/* Main Dynamic Layout */}
       <div className="max-w-7xl w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12">
-        {/* Dynamic Sidebar */}
-        <aside className="lg:col-span-3 xl:col-span-2 border-b lg:border-b-0 lg:border-r hairline bg-[#FCFBFA] p-4">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A8A29E] px-2.5 mb-2">
-            Sektör Menüsü
+        {/* Dynamic Sidebar (Desktop) */}
+        <aside className="hidden lg:block lg:col-span-3 xl:col-span-2 border-r hairline bg-[#FCFBFA] p-4 space-y-5">
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A8A29E] px-2.5 mb-2">
+              Sektör Menüsü
+            </div>
+            <nav className="flex flex-col gap-1 text-[13px]">
+              {blueprint.navigation.map((item) => {
+                const active = activeNav === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setActiveNav(item.key)}
+                    className={`px-3 py-2 rounded-md text-left whitespace-nowrap flex items-center justify-between transition cursor-pointer ${
+                      active
+                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                        : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-          <nav className="flex lg:flex-col gap-1 overflow-x-auto text-[13px]">
-            {blueprint.navigation.map((item) => {
-              const active = activeNav === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setActiveNav(item.key)}
-                  className={`px-3 py-2 rounded-md text-left whitespace-nowrap flex items-center justify-between transition cursor-pointer ${
-                    active
-                      ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                      : "text-[#57534E] hover:bg-[#EAE7DF]/60"
-                  }`}
-                >
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
 
-            <button
-              type="button"
-              onClick={() => setActiveNav("reminders")}
-              className={`px-3 py-2 rounded-md text-left whitespace-nowrap flex items-center justify-between transition cursor-pointer ${
-                activeNav === "reminders"
-                  ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                  : "text-[#57534E] hover:bg-[#EAE7DF]/60"
-              }`}
-            >
-              <span>Bakım & Hatırlatma</span>
-              {pendingRemindersCount > 0 && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#C2592B] text-white font-semibold">
-                  {pendingRemindersCount}
-                </span>
-              )}
-            </button>
-
-            {canManageTeam && (
+          <div className="pt-4 border-t hairline">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A8A29E] px-2.5 mb-2">
+              Planlama & Yönetim
+            </div>
+            <nav className="flex flex-col gap-1 text-[13px]">
               <button
                 type="button"
-                onClick={() => setActiveNav("team")}
-                className={`px-3 py-2 rounded-md text-left whitespace-nowrap flex items-center justify-between transition cursor-pointer lg:mt-3 lg:border-t lg:border-[#E5E2DC] lg:pt-3 ${
-                  activeNav === "team"
+                onClick={() => setActiveNav("calendar")}
+                className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                  activeNav === "calendar"
                     ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
                     : "text-[#57534E] hover:bg-[#EAE7DF]/60"
                 }`}
               >
-                <span>Ekip & Yetkiler</span>
+                <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                <span>Takvim</span>
               </button>
-            )}
-          </nav>
+
+              <button
+                type="button"
+                onClick={() => setActiveNav("suppliers")}
+                className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                  activeNav === "suppliers"
+                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                    : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                }`}
+              >
+                <Truck className="w-3.5 h-3.5 shrink-0" />
+                <span>Tedarikçiler</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveNav("analytics")}
+                className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                  activeNav === "analytics"
+                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                    : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+                <span>Analiz & Rapor</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveNav("reminders")}
+                className={`px-3 py-2 rounded-md text-left flex items-center justify-between transition cursor-pointer ${
+                  activeNav === "reminders"
+                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                    : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                }`}
+              >
+                <span>Bakım & Hatırlatma</span>
+                {pendingRemindersCount > 0 && (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#C2592B] text-white font-semibold">
+                    {pendingRemindersCount}
+                  </span>
+                )}
+              </button>
+
+              {canManageTeam && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveNav("backup")}
+                    className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                      activeNav === "backup"
+                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                        : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                    }`}
+                  >
+                    <DatabaseBackup className="w-3.5 h-3.5 shrink-0" />
+                    <span>Yedekleme</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveNav("team")}
+                    className={`px-3 py-2 rounded-md text-left flex items-center justify-between transition cursor-pointer ${
+                      activeNav === "team"
+                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                        : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                    }`}
+                  >
+                    <span>Ekip & Yetkiler</span>
+                  </button>
+                </>
+              )}
+            </nav>
+          </div>
         </aside>
 
         {/* Workspace Content */}
-        <main className="lg:col-span-9 xl:col-span-10 p-5 sm:p-7 space-y-6">
+        <main className="lg:col-span-9 xl:col-span-10 p-4 sm:p-7 pb-24 lg:pb-7 space-y-6">
           {/* Overdue / Upcoming Due / Receivable Alert Strip */}
           {(overdueOrders.length > 0 ||
             dueSoonOrders.length > 0 ||
@@ -961,6 +1039,48 @@ export function DynamicWorkspaceShell({
             </div>
           )}
 
+          {/* CALENDAR VIEW */}
+          {activeNav === "calendar" && (
+            <CalendarTab
+              blueprint={blueprint}
+              workOrders={workOrders}
+              onSelectWorkOrder={(id) => setSelectedWorkOrderId(id)}
+            />
+          )}
+
+          {/* SUPPLIERS VIEW */}
+          {activeNav === "suppliers" && (
+            <SuppliersTab
+              customers={customers}
+              finance={finance}
+              onSupplierCreated={(s) => setCustomers([s, ...customers])}
+              onPaymentCreated={(entry) => setFinance([entry, ...finance])}
+              onNotify={notify}
+            />
+          )}
+
+          {/* ANALYTICS & CHARTS VIEW */}
+          {activeNav === "analytics" && (
+            <AnalyticsTab
+              blueprint={blueprint}
+              workOrders={workOrders}
+              catalog={catalog}
+              finance={finance}
+            />
+          )}
+
+          {/* BACKUP & EXPORT VIEW */}
+          {activeNav === "backup" && canManageTeam && (
+            <BackupTab
+              tenantName={tenantName}
+              customers={customers}
+              catalog={catalog}
+              workOrders={workOrders}
+              finance={finance}
+              onNotify={notify}
+            />
+          )}
+
           {/* REMINDERS VIEW */}
           {activeNav === "reminders" && (
             <RemindersTab
@@ -1069,6 +1189,145 @@ export function DynamicWorkspaceShell({
               >
                 WhatsApp ile Gönder
               </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Fixed Bottom Navigation Bar (PWA Thumb-Friendly) */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t hairline grid grid-cols-5 h-16 px-1">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveNav("dashboard");
+            setMobileMenuOpen(false);
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium cursor-pointer ${
+            activeNav === "dashboard" || activeNav === "work_orders"
+              ? "text-[#0F3D2E] font-semibold"
+              : "text-[#78716C]"
+          }`}
+        >
+          <LayoutDashboard className="w-4 h-4" />
+          <span>Panel</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveNav("calendar");
+            setMobileMenuOpen(false);
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium cursor-pointer ${
+            activeNav === "calendar"
+              ? "text-[#0F3D2E] font-semibold"
+              : "text-[#78716C]"
+          }`}
+        >
+          <CalendarDays className="w-4 h-4" />
+          <span>Takvim</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveNav("analytics");
+            setMobileMenuOpen(false);
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium cursor-pointer ${
+            activeNav === "analytics"
+              ? "text-[#0F3D2E] font-semibold"
+              : "text-[#78716C]"
+          }`}
+        >
+          <BarChart3 className="w-4 h-4" />
+          <span>Analiz</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveNav("finance");
+            setMobileMenuOpen(false);
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium cursor-pointer ${
+            activeNav === "finance"
+              ? "text-[#0F3D2E] font-semibold"
+              : "text-[#78716C]"
+          }`}
+        >
+          <Wallet className="w-4 h-4" />
+          <span>Finans</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          className="flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium text-[#57534E] cursor-pointer"
+        >
+          <Menu className="w-4 h-4" />
+          <span>Menü</span>
+        </button>
+      </nav>
+
+      {/* Mobile Full Menu Sheet */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex items-end bg-[#141413]/45 backdrop-blur-[2px]">
+          <div className="w-full rounded-t-2xl bg-white border-t hairline p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b hairline">
+              <span className="text-[14px] font-semibold text-[#141413]">
+                {tenantName} · Tüm Menüler
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1 text-[#78716C]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-[13px]">
+              {blueprint.navigation.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    setActiveNav(item.key);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`px-3 py-2.5 rounded-lg border text-left font-medium ${
+                    activeNav === item.key
+                      ? "bg-[#0F3D2E] text-[#FAF9F6] border-[#0F3D2E]"
+                      : "hairline bg-[#FAF9F6] text-[#141413]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+              {[
+                { key: "calendar", label: "Takvim" },
+                { key: "suppliers", label: "Tedarikçiler" },
+                { key: "analytics", label: "Analiz & Rapor" },
+                { key: "reminders", label: "Bakım & Hatırlatma" },
+                ...(canManageTeam
+                  ? [
+                      { key: "backup", label: "Yedekleme" },
+                      { key: "team", label: "Ekip & Yetkiler" },
+                    ]
+                  : []),
+              ].map((extra) => (
+                <button
+                  key={extra.key}
+                  type="button"
+                  onClick={() => {
+                    setActiveNav(extra.key);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`px-3 py-2.5 rounded-lg border text-left font-medium ${
+                    activeNav === extra.key
+                      ? "bg-[#0F3D2E] text-[#FAF9F6] border-[#0F3D2E]"
+                      : "hairline bg-[#FAF9F6] text-[#141413]"
+                  }`}
+                >
+                  {extra.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
