@@ -3,6 +3,7 @@ import { getVerifiedTenantSession } from "@/core/auth/session";
 import { assertPermission } from "@/core/auth/rbac";
 import { handleApiError, unauthorizedResponse } from "@/core/http/api-response";
 import { withTenantContext } from "@/core/db/tenant-context";
+import { getActiveTenantBlueprint } from "@/core/sector-engine/config.service";
 import {
   buildWhatsAppShareUrl,
   createOrGetTrackingLink,
@@ -31,16 +32,23 @@ export async function POST(
       throw new BusinessRuleError("WORK_ORDER_NOT_FOUND", "İş emri bulunamadı.", 404);
     }
 
-    const link = await createOrGetTrackingLink(
-      session.tenantId,
-      session.userId,
-      "WORK_ORDER",
-      wo.id
-    );
+    const [link, activeConfig] = await Promise.all([
+      createOrGetTrackingLink(
+        session.tenantId,
+        session.userId,
+        "WORK_ORDER",
+        wo.id
+      ),
+      getActiveTenantBlueprint(session.tenantId),
+    ]);
+
+    const stageLabel =
+      activeConfig?.blueprint.workflowStages.find((s) => s.key === wo.stageKey)
+        ?.label ?? wo.stageKey;
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
     const trackingUrl = `${baseUrl.replace(/\/$/, "")}/t/${link.token}`;
-    const message = `Merhaba ${wo.customer.name},\n${session.tenantName} — ${wo.orderNo} (${wo.title}) siparişinizin güncel durumunu buradan canlı takip edebilirsiniz:\n${trackingUrl}`;
+    const message = `Merhaba ${wo.customer.name},\n${session.tenantName} — ${wo.orderNo} (${wo.title}) siparişiniz şu an "${stageLabel}" aşamasındadır.\nGüncel durumu buradan canlı takip edebilirsiniz:\n${trackingUrl}`;
 
     return NextResponse.json({
       token: link.token,

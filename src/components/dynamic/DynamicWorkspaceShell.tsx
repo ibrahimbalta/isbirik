@@ -163,6 +163,12 @@ export function DynamicWorkspaceShell({
   const [historyTarget, setHistoryTarget] = useState<History360Target | null>(
     null
   );
+  const [stageNotifyPrompt, setStageNotifyPrompt] = useState<{
+    workOrderId: string;
+    orderNo: string;
+    customerName: string;
+    stageLabel: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [shareModal, setShareModal] = useState<{
     trackingUrl: string;
@@ -317,7 +323,20 @@ export function DynamicWorkspaceShell({
           : wo
       )
     );
-    notify("Aşama güncellendi.");
+    const movedWo = workOrders.find((w) => w.id === workOrderId);
+    const nextStageLabel =
+      blueprint.workflowStages.find((s) => s.key === stageKey)?.label ??
+      stageKey;
+    if (movedWo) {
+      setStageNotifyPrompt({
+        workOrderId,
+        orderNo: movedWo.orderNo,
+        customerName: movedWo.customer.name,
+        stageLabel: nextStageLabel,
+      });
+    } else {
+      notify("Aşama güncellendi.");
+    }
   }
 
   async function handleShareTrackingLink(workOrderId: string) {
@@ -1802,6 +1821,50 @@ export function DynamicWorkspaceShell({
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {stageNotifyPrompt && (
+        <div className="fixed bottom-20 lg:bottom-5 right-4 sm:right-5 z-50 max-w-sm rounded-xl bg-[#141413] text-[#FAF9F6] p-4 shadow-2xl border border-white/10 space-y-2.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="text-[12px] leading-snug">
+              <span className="font-mono text-[#A8A29E] mr-1.5">
+                {stageNotifyPrompt.orderNo}
+              </span>
+              <strong>{stageNotifyPrompt.customerName}</strong> —{" "}
+              <span className="text-[#86EFAC] font-medium">
+                {stageNotifyPrompt.stageLabel}
+              </span>{" "}
+              aşamasına alındı.
+            </div>
+            <button
+              type="button"
+              onClick={() => setStageNotifyPrompt(null)}
+              className="text-[#A8A29E] hover:text-white text-xs cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setStageNotifyPrompt(null)}
+              className="px-2.5 py-1 rounded text-[11px] text-[#A8A29E] hover:text-white cursor-pointer"
+            >
+              Kapat
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const id = stageNotifyPrompt.workOrderId;
+                setStageNotifyPrompt(null);
+                handleShareTrackingLink(id);
+              }}
+              className="px-3 py-1.5 rounded-md bg-[#0F3D2E] hover:bg-[#14533E] text-[#FAF9F6] text-[11.5px] font-medium cursor-pointer"
+            >
+              Müşteriye WhatsApp&apos;tan Haber Ver →
+            </button>
           </div>
         </div>
       )}

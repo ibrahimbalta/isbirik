@@ -2,11 +2,30 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { Plus, Trash2 } from "lucide-react";
 import {
   WorkspaceCatalogItem,
   WorkspaceCustomer,
   WorkspaceWorkOrder,
 } from "./DynamicWorkspaceShell";
+
+interface DraftQuoteLine {
+  key: string;
+  catalogItemId: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+function createEmptyLine(): DraftQuoteLine {
+  return {
+    key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    catalogItemId: "",
+    description: "",
+    quantity: 1,
+    unitPrice: 0,
+  };
+}
 
 export interface WorkspaceQuote {
   id: string;
@@ -48,23 +67,42 @@ export function QuotesTab({
   onNotify,
 }: QuotesTabProps) {
   const [customerId, setCustomerId] = useState(customers[0]?.id ?? "");
-  const [catalogItemId, setCatalogItemId] = useState("");
-  const [description, setDescription] = useState("");
-  const [quantity, setQuantity] = useState(1);
-  const [unitPrice, setUnitPrice] = useState(0);
+  const [lines, setLines] = useState<DraftQuoteLine[]>([createEmptyLine()]);
   const [discount, setDiscount] = useState(0);
   const [vatRate, setVatRate] = useState(20);
   const [validUntil, setValidUntil] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const previewSubtotal = quantity * unitPrice;
+  const previewSubtotal = lines.reduce(
+    (sum, l) => sum + (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0),
+    0
+  );
   const previewTaxable = Math.max(0, previewSubtotal - discount);
   const previewVat = Math.round(previewTaxable * (vatRate / 100) * 100) / 100;
   const previewTotal = Math.round((previewTaxable + previewVat) * 100) / 100;
 
+  function updateLine(key: string, patch: Partial<DraftQuoteLine>) {
+    setLines((prev) =>
+      prev.map((l) => (l.key === key ? { ...l, ...patch } : l))
+    );
+  }
+
+  function addLine() {
+    setLines((prev) => [...prev, createEmptyLine()]);
+  }
+
+  function removeLine(key: string) {
+    setLines((prev) => (prev.length > 1 ? prev.filter((l) => l.key !== key) : prev));
+  }
+
   async function handleCreateQuote(e: React.FormEvent) {
     e.preventDefault();
+    const validLines = lines.filter((l) => l.description.trim().length > 0);
+    if (validLines.length === 0) {
+      onNotify("En az bir teklif kalemi girmelisiniz.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/v1/quotes", {
@@ -76,14 +114,12 @@ export function QuotesTab({
           vatRate,
           validUntil: validUntil || undefined,
           notes: notes.trim() || undefined,
-          lines: [
-            {
-              catalogItemId: catalogItemId || undefined,
-              description,
-              quantity,
-              unitPrice,
-            },
-          ],
+          lines: validLines.map((l) => ({
+            catalogItemId: l.catalogItemId || undefined,
+            description: l.description.trim(),
+            quantity: Number(l.quantity) || 1,
+            unitPrice: Number(l.unitPrice) || 0,
+          })),
         }),
       });
       const data = await res.json();
@@ -112,14 +148,11 @@ export function QuotesTab({
         ),
         workOrder: null,
       });
-      setDescription("");
-      setCatalogItemId("");
-      setQuantity(1);
-      setUnitPrice(0);
+      setLines([createEmptyLine()]);
       setDiscount(0);
       setValidUntil("");
       setNotes("");
-      onNotify(`${quoteLabel} oluşturuldu.`);
+      onNotify(`${quoteLabel} oluşturuldu (${validLines.length} kalem).`);
     } finally {
       setSubmitting(false);
     }
@@ -185,15 +218,15 @@ export function QuotesTab({
         onSubmit={handleCreateQuote}
         className="rounded-xl border hairline bg-white p-5 space-y-4"
       >
-        <div className="text-[14px] font-semibold text-[#141413]">
-          Yeni {quoteLabel}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-[14px] font-semibold text-[#141413]">
+            Yeni {quoteLabel}
+          </div>
           <select
             required
             value={customerId}
             onChange={(e) => setCustomerId(e.target.value)}
-            className="rounded-md border hairline bg-white px-3 py-2 text-[13px]"
+            className="sm:w-72 rounded-md border hairline bg-white px-3 py-2 text-[13px]"
           >
             <option value="">{customerLabel} seçin...</option>
             {customers.map((c) => (
@@ -202,58 +235,117 @@ export function QuotesTab({
               </option>
             ))}
           </select>
+        </div>
 
-          <select
-            value={catalogItemId}
-            onChange={(e) => {
-              const id = e.target.value;
-              setCatalogItemId(id);
-              const found = catalog.find((c) => c.id === id);
-              if (found) {
-                setDescription(found.name);
-                setUnitPrice(found.unitPrice);
-              }
-            }}
-            className="rounded-md border hairline bg-white px-3 py-2 text-[13px]"
-          >
-            <option value="">Katalogdan seç (opsiyonel)</option>
-            {catalog.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+        {/* Multi-line quote rows */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11.5px] font-medium text-[#57534E]">
+              Teklif Kalemleri ({lines.length} satır)
+            </span>
+            <button
+              type="button"
+              onClick={addLine}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border hairline bg-[#FAF9F6] hover:bg-[#EFECE6] text-[12px] font-medium text-[#0F3D2E] cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Yeni Satır Ekle
+            </button>
+          </div>
 
-          <input
-            required
-            type="text"
-            placeholder="Kalem / Ürün açıklaması"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="rounded-md border hairline px-3 py-2 text-[13px]"
-          />
+          {lines.map((line, idx) => {
+            const lineTotal =
+              (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0);
+            return (
+              <div
+                key={line.key}
+                className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 rounded-lg bg-[#FAF9F6]/70 border hairline"
+              >
+                <div className="sm:col-span-3">
+                  <select
+                    value={line.catalogItemId}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      const found = catalog.find((c) => c.id === id);
+                      updateLine(line.key, {
+                        catalogItemId: id,
+                        ...(found
+                          ? { description: found.name, unitPrice: found.unitPrice }
+                          : {}),
+                      });
+                    }}
+                    className="w-full rounded-md border hairline bg-white px-2.5 py-1.5 text-[12.5px]"
+                  >
+                    <option value="">Katalogdan seç (opsiyonel)</option>
+                    {catalog.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-          <input
-            required
-            type="number"
-            min={0.1}
-            step="0.1"
-            placeholder="Adet"
-            value={quantity}
-            onChange={(e) => setQuantity(Number(e.target.value))}
-            className="rounded-md border hairline px-3 py-2 text-[13px]"
-          />
+                <div className="sm:col-span-4">
+                  <input
+                    required
+                    type="text"
+                    placeholder={`${idx + 1}. Kalem / Ürün veya işçilik açıklaması`}
+                    value={line.description}
+                    onChange={(e) =>
+                      updateLine(line.key, { description: e.target.value })
+                    }
+                    className="w-full rounded-md border hairline bg-white px-2.5 py-1.5 text-[12.5px]"
+                  />
+                </div>
 
-          <input
-            required
-            type="number"
-            min={0}
-            step="0.01"
-            placeholder="Birim Fiyat (₺)"
-            value={unitPrice || ""}
-            onChange={(e) => setUnitPrice(Number(e.target.value))}
-            className="rounded-md border hairline px-3 py-2 text-[13px]"
-          />
+                <div className="sm:col-span-1">
+                  <input
+                    required
+                    type="number"
+                    min={0.1}
+                    step="0.1"
+                    placeholder="Adet"
+                    value={line.quantity}
+                    onChange={(e) =>
+                      updateLine(line.key, { quantity: Number(e.target.value) })
+                    }
+                    className="w-full rounded-md border hairline bg-white px-2 py-1.5 text-[12.5px]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    placeholder="Birim Fiyat (₺)"
+                    value={line.unitPrice || ""}
+                    onChange={(e) =>
+                      updateLine(line.key, { unitPrice: Number(e.target.value) })
+                    }
+                    className="w-full rounded-md border hairline bg-white px-2.5 py-1.5 text-[12.5px]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
+                  <span className="text-[12px] font-semibold tabular text-[#141413]">
+                    ₺{lineTotal.toLocaleString("tr-TR")}
+                  </span>
+                  {lines.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeLine(line.key)}
+                      title="Satırı sil"
+                      className="p-1 text-[#78716C] hover:text-[#C2592B] cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">
@@ -345,6 +437,11 @@ export function QuotesTab({
               </div>
               <div className="text-[12px] text-[#57534E]">
                 {q.lines[0]?.description ?? "—"}
+                {q.lines.length > 1 && (
+                  <span className="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-[#FAF9F6] border hairline text-[#78716C]">
+                    +{q.lines.length - 1} kalem daha
+                  </span>
+                )}
               </div>
             </div>
 
