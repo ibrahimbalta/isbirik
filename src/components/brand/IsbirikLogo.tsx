@@ -36,14 +36,26 @@ export function IsbirikLogo({
       {showWordmark && (
         <span className="inline-flex flex-col justify-center">
           <span
-            className="text-[24px] font-extrabold tracking-[-0.04em] leading-[1.08]"
+            className="inline-flex items-baseline text-[24px] font-extrabold tracking-[-0.04em] leading-[1.08]"
             style={{ color: isDark ? "#FAF9F6" : "#0F3D2E" }}
+            aria-label="İşbirik"
           >
-            İşbirik
+            {/* Custom capsule İ matching the emblem's signature dot + pill */}
+            <svg
+              className="w-[8px] h-[20px] mr-[1.5px] shrink-0 translate-y-[1.5px]"
+              viewBox="0 0 12 28"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <circle cx="6" cy="4.5" r="3.8" fill={dotFill} />
+              <rect x="2.2" y="10.8" width="7.6" height="16.4" rx="3.8" fill={primaryBar} />
+            </svg>
+            <span>şbirik</span>
           </span>
           <span
-            className="text-[11.5px] font-semibold tracking-[0.005em] leading-none mt-1"
-            style={{ color: isDark ? "#DF7443" : "#C2592B" }}
+            className="text-[11.5px] font-medium tracking-[0.005em] leading-none mt-1"
+            style={{ color: isDark ? "#E7E5E4" : "#141413" }}
           >
             İşinizi basitçe yönetin
           </span>
