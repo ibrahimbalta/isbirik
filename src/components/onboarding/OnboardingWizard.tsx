@@ -21,6 +21,8 @@ export function OnboardingWizard({
   const [selectedKey, setSelectedKey] = useState<string>(
     templates[0]?.key ?? "furniture_manufacturing"
   );
+  const [activeCategory, setActiveCategory] = useState<string>("Tümü");
+  const [sectorSearch, setSectorSearch] = useState("");
   const [description, setDescription] = useState("");
   const [blueprint, setBlueprint] = useState<WorkspaceBlueprint | null>(null);
   const [source, setSource] = useState<"AI_GENERATED" | "TEMPLATE" | "MANUAL_EDIT">("TEMPLATE");
@@ -207,37 +209,81 @@ export function OnboardingWizard({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {templates.map((tpl) => {
-              const active = selectedKey === tpl.key && !description.trim();
-              return (
-                <button
-                  key={tpl.key}
-                  type="button"
-                  onClick={() => {
-                    setSelectedKey(tpl.key);
-                    setDescription("");
-                  }}
-                  className={`text-left p-5 rounded-xl border transition cursor-pointer ${
-                    active
-                      ? "border-[#0F3D2E] bg-white shadow-[0_6px_20px_-12px_rgba(15,61,46,0.3)]"
-                      : "hairline bg-white/70 hover:bg-white"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[14px] font-semibold text-[#141413]">
-                      {tpl.title}
-                    </span>
-                    {active && (
-                      <span className="w-2 h-2 rounded-full bg-[#C2592B]" />
-                    )}
-                  </div>
-                  <p className="text-[12px] text-[#78716C] mt-1.5 leading-relaxed">
-                    {tpl.shortDesc}
-                  </p>
-                </button>
-              );
-            })}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {["Tümü", "İmalat & Atölye", "Servis & Saha", "İnşaat & Taahhüt"].map(
+                (cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveCategory(cat)}
+                    className={`px-3 py-1.5 rounded-md text-[12px] font-medium transition cursor-pointer ${
+                      activeCategory === cat
+                        ? "bg-[#0F3D2E] text-[#FAF9F6]"
+                        : "bg-white border hairline text-[#57534E] hover:text-[#141413]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                )
+              )}
+            </div>
+            <input
+              type="text"
+              value={sectorSearch}
+              onChange={(e) => setSectorSearch(e.target.value)}
+              placeholder="Sektör ara (örn. pimapen, matbaa, halı)..."
+              className="sm:w-64 rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px] focus:outline-none focus:border-[#0F3D2E]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {templates
+              .filter((tpl) => {
+                const matchCat =
+                  activeCategory === "Tümü" || tpl.category === activeCategory;
+                const q = sectorSearch.trim().toLowerCase();
+                const matchQuery =
+                  !q ||
+                  tpl.title.toLowerCase().includes(q) ||
+                  tpl.shortDesc.toLowerCase().includes(q);
+                return matchCat && matchQuery;
+              })
+              .map((tpl) => {
+                const active = selectedKey === tpl.key && !description.trim();
+                return (
+                  <button
+                    key={tpl.key}
+                    type="button"
+                    onClick={() => {
+                      setSelectedKey(tpl.key);
+                      setDescription("");
+                    }}
+                    className={`text-left p-4.5 rounded-xl border transition cursor-pointer flex flex-col justify-between ${
+                      active
+                        ? "border-[#0F3D2E] bg-white shadow-[0_6px_20px_-12px_rgba(15,61,46,0.3)]"
+                        : "hairline bg-white/75 hover:bg-white"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10.5px] font-medium text-[#78716C]">
+                          {tpl.category}
+                        </span>
+                        {active && (
+                          <span className="w-2 h-2 rounded-full bg-[#C2592B] shrink-0" />
+                        )}
+                      </div>
+                      <div className="text-[14px] font-semibold text-[#141413] mt-1">
+                        {tpl.title}
+                      </div>
+                      <p className="text-[12px] text-[#78716C] mt-1 leading-relaxed">
+                        {tpl.shortDesc}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
           </div>
 
           <div className="rounded-xl border hairline bg-white p-5 space-y-2.5">
