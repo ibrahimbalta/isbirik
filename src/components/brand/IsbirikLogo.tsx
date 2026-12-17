@@ -104,10 +104,10 @@ export function IsbirikLogo({
             />
           </span>
           <span
-            className="text-[8.5px] font-semibold uppercase tracking-[0.22em] mt-0.5"
+            className="text-[10px] font-medium tracking-[0.01em] mt-0.5"
             style={{ color: isDark ? "#A8A29E" : "#78716C" }}
           >
-            SEKTÖREL KOBİ OS
+            İşinizi basitçe yönetin
           </span>
         </span>
       )}
