@@ -25,6 +25,7 @@ import { CalendarTab } from "./CalendarTab";
 import { SuppliersTab } from "./SuppliersTab";
 import { AnalyticsTab } from "./AnalyticsTab";
 import { BackupTab } from "./BackupTab";
+import { CustomEntityTab, WorkspaceCustomRecord } from "./CustomEntityTab";
 
 export interface WorkspaceCustomer {
   id: string;
@@ -89,6 +90,7 @@ interface DynamicWorkspaceShellProps {
   initialWorkOrders: WorkspaceWorkOrder[];
   initialFinance: WorkspaceFinancialEntry[];
   initialMembers: WorkspaceMember[];
+  initialCustomRecords: WorkspaceCustomRecord[];
 }
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -124,6 +126,7 @@ export function DynamicWorkspaceShell({
   initialWorkOrders,
   initialFinance,
   initialMembers,
+  initialCustomRecords,
 }: DynamicWorkspaceShellProps) {
   const router = useRouter();
   const [activeNav, setActiveNav] = useState<string>(
@@ -135,6 +138,7 @@ export function DynamicWorkspaceShell({
   const [workOrders, setWorkOrders] = useState(initialWorkOrders);
   const [finance, setFinance] = useState(initialFinance);
   const [members, setMembers] = useState(initialMembers);
+  const [customRecords, setCustomRecords] = useState(initialCustomRecords);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [shareModal, setShareModal] = useState<{
     trackingUrl: string;
@@ -363,6 +367,11 @@ export function DynamicWorkspaceShell({
   const selectedWorkOrder =
     workOrders.find((w) => w.id === selectedWorkOrderId) ?? null;
 
+  const hasInventoryModule = blueprint.enabledModules.includes("inventory");
+  const customEntities = blueprint.customEntities ?? [];
+  const activeCustomEntity =
+    customEntities.find((e) => `entity:${e.key}` === activeNav) ?? null;
+
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#141413] flex flex-col">
       {/* Topbar */}
@@ -428,6 +437,44 @@ export function DynamicWorkspaceShell({
             </nav>
           </div>
 
+          {customEntities.length > 0 && (
+            <div className="pt-4 border-t hairline">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C2592B] px-2.5 mb-2">
+                Sektöre Özel ERP
+              </div>
+              <nav className="flex flex-col gap-1 text-[13px]">
+                {customEntities.map((ent) => {
+                  const navKey = `entity:${ent.key}`;
+                  const active = activeNav === navKey;
+                  const count = customRecords.filter(
+                    (r) => r.entityKey === ent.key
+                  ).length;
+                  return (
+                    <button
+                      key={ent.key}
+                      type="button"
+                      onClick={() => setActiveNav(navKey)}
+                      className={`px-3 py-2 rounded-md text-left flex items-center justify-between transition cursor-pointer ${
+                        active
+                          ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                          : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                      }`}
+                    >
+                      <span className="truncate">{ent.label}</span>
+                      <span
+                        className={`text-[10.5px] tabular ${
+                          active ? "text-[#FAF9F6]/80" : "text-[#78716C]"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          )}
+
           <div className="pt-4 border-t hairline">
             <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A8A29E] px-2.5 mb-2">
               Planlama & Yönetim
@@ -446,18 +493,20 @@ export function DynamicWorkspaceShell({
                 <span>Takvim</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveNav("suppliers")}
-                className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
-                  activeNav === "suppliers"
-                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
-                    : "text-[#57534E] hover:bg-[#EAE7DF]/60"
-                }`}
-              >
-                <Truck className="w-3.5 h-3.5 shrink-0" />
-                <span>Tedarikçiler</span>
-              </button>
+              {hasInventoryModule && (
+                <button
+                  type="button"
+                  onClick={() => setActiveNav("suppliers")}
+                  className={`px-3 py-2 rounded-md text-left flex items-center gap-2 transition cursor-pointer ${
+                    activeNav === "suppliers"
+                      ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                      : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                  }`}
+                >
+                  <Truck className="w-3.5 h-3.5 shrink-0" />
+                  <span>Tedarikçiler</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -725,6 +774,35 @@ export function DynamicWorkspaceShell({
                             <div className="text-[11px] text-[#57534E]">
                               {wo.customer.name}
                             </div>
+                            {/* Sector-Specific Custom Field Badges directly on card */}
+                            {blueprint.customFields.work_orders.some(
+                              (f) =>
+                                wo.customData[f.key] !== undefined &&
+                                wo.customData[f.key] !== ""
+                            ) && (
+                              <div className="flex flex-wrap gap-1 pt-0.5">
+                                {blueprint.customFields.work_orders
+                                  .filter(
+                                    (f) =>
+                                      wo.customData[f.key] !== undefined &&
+                                      wo.customData[f.key] !== ""
+                                  )
+                                  .slice(0, 3)
+                                  .map((f) => (
+                                    <span
+                                      key={f.key}
+                                      className="text-[10px] px-1.5 py-0.5 rounded bg-[#FAF9F6] border hairline text-[#292524] max-w-full truncate"
+                                    >
+                                      <span className="text-[#78716C]">{f.label}:</span>{" "}
+                                      {typeof wo.customData[f.key] === "boolean"
+                                        ? wo.customData[f.key]
+                                          ? "Evet"
+                                          : "Hayır"
+                                        : String(wo.customData[f.key])}
+                                    </span>
+                                  ))}
+                              </div>
+                            )}
                             <div className="flex flex-wrap gap-1.5 text-[10px]">
                               {Math.max(0, wo.totalAmount - wo.paidAmount) > 0 && (
                                 <span className="px-1.5 py-0.5 rounded bg-[#C2592B]/10 text-[#C2592B] font-semibold tabular">
@@ -1039,6 +1117,21 @@ export function DynamicWorkspaceShell({
             </div>
           )}
 
+          {/* SECTOR CUSTOM ENTITY VIEW */}
+          {activeCustomEntity && (
+            <CustomEntityTab
+              entity={activeCustomEntity}
+              records={customRecords}
+              onRecordCreated={(rec) =>
+                setCustomRecords([rec, ...customRecords])
+              }
+              onRecordDeleted={(id) =>
+                setCustomRecords((prev) => prev.filter((r) => r.id !== id))
+              }
+              onNotify={notify}
+            />
+          )}
+
           {/* CALENDAR VIEW */}
           {activeNav === "calendar" && (
             <CalendarTab
@@ -1300,9 +1393,31 @@ export function DynamicWorkspaceShell({
                   {item.label}
                 </button>
               ))}
+              {customEntities.map((ent) => {
+                const navKey = `entity:${ent.key}`;
+                return (
+                  <button
+                    key={ent.key}
+                    type="button"
+                    onClick={() => {
+                      setActiveNav(navKey);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`px-3 py-2.5 rounded-lg border text-left font-medium ${
+                      activeNav === navKey
+                        ? "bg-[#0F3D2E] text-[#FAF9F6] border-[#0F3D2E]"
+                        : "border-[#C2592B]/30 bg-[#FAF9F6] text-[#141413]"
+                    }`}
+                  >
+                    {ent.label}
+                  </button>
+                );
+              })}
               {[
                 { key: "calendar", label: "Takvim" },
-                { key: "suppliers", label: "Tedarikçiler" },
+                ...(hasInventoryModule
+                  ? [{ key: "suppliers", label: "Tedarikçiler" }]
+                  : []),
                 { key: "analytics", label: "Analiz & Rapor" },
                 { key: "reminders", label: "Bakım & Hatırlatma" },
                 ...(canManageTeam

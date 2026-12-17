@@ -36,6 +36,7 @@ DECLARE
     'work_orders',
     'work_order_items',
     'work_order_photos',
+    'custom_records',
     'inventory_movements',
     'financial_entries',
     'public_tracking_links',

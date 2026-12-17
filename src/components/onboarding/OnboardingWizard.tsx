@@ -376,6 +376,29 @@ export function OnboardingWizard({
                   ))}
                 </div>
               </div>
+
+              {blueprint.customEntities && blueprint.customEntities.length > 0 && (
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#C2592B] mb-2">
+                    Sektöre Özel ERP Ekranları
+                  </div>
+                  <div className="space-y-2">
+                    {blueprint.customEntities.map((ent) => (
+                      <div
+                        key={ent.key}
+                        className="p-2.5 rounded-lg bg-[#FAF9F6] border hairline space-y-1"
+                      >
+                        <div className="text-[12.5px] font-semibold text-[#141413]">
+                          {ent.label}
+                        </div>
+                        <div className="text-[11px] text-[#78716C]">
+                          Alanlar: {ent.fields.map((f) => f.label).join(", ")}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Editable Stages & Custom Fields */}

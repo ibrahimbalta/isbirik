@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   WorkspaceBlueprint,
   workspaceBlueprintSchema,
@@ -28,7 +29,7 @@ export interface SectorTemplateMeta {
   title: string;
   shortDesc: string;
   samplePrompt: string;
-  blueprint: WorkspaceBlueprint;
+  blueprint: z.input<typeof workspaceBlueprintSchema>;
 }
 
 const RAW_TEMPLATES: Record<PilotSectorKey, SectorTemplateMeta> = {
@@ -82,6 +83,20 @@ const RAW_TEMPLATES: Record<PilotSectorKey, SectorTemplateMeta> = {
         ],
         customers: [],
       },
+      customEntities: [
+        {
+          key: "measurements",
+          label: "Ölçü & Keşif Kartları",
+          singularLabel: "Ölçü Kartı",
+          description: "Müşteri mekan ölçüleri, plaka ve aksesuar tercihleri",
+          fields: [
+            { key: "room_type", label: "Oda / Alan", type: "select", required: true, options: ["Mutfak", "Yatak Odası", "Salon", "Banyo", "Antre"] },
+            { key: "width_cm", label: "Genişlik (cm)", type: "number", required: true },
+            { key: "height_cm", label: "Yükseklik (cm)", type: "number", required: true },
+            { key: "color_code", label: "Plaka / Kapak Kodu", type: "text", required: false },
+          ],
+        },
+      ],
       dashboardWidgets: [
         { key: "stage_count", label: "Kesimdeki Sipariş", config: { stageKey: "cutting" } },
         { key: "upcoming_due", label: "Bu Hafta Montaj", config: { days: 7 } },
@@ -136,6 +151,20 @@ const RAW_TEMPLATES: Record<PilotSectorKey, SectorTemplateMeta> = {
         ],
         customers: [{ key: "dealer_region", label: "Bayi Bölgesi / İl", type: "text", required: false }],
       },
+      customEntities: [
+        {
+          key: "stove_models",
+          label: "Soba Modelleri",
+          singularLabel: "Soba Modeli",
+          description: "Üretilen soba modelleri, teknik özellikler ve standart maliyetler",
+          fields: [
+            { key: "fuel", label: "Yakıt Tipi", type: "select", required: true, options: ["Odun", "Pelet", "Kömür", "Çoklu Yakıt"] },
+            { key: "sheet_mm", label: "Sac Kalınlığı (mm)", type: "text", required: true },
+            { key: "flue_cm", label: "Baca Çapı (cm)", type: "number", required: false },
+            { key: "kw_power", label: "Isıtma Gücü (kW)", type: "number", required: false },
+          ],
+        },
+      ],
       dashboardWidgets: [
         { key: "stage_count", label: "Üretimdeki Partiler", config: { stageKey: "laser_weld" } },
         { key: "stage_count", label: "Sevkiyat Hazır", config: { stageKey: "quality_ready" } },
@@ -398,6 +427,20 @@ const RAW_TEMPLATES: Record<PilotSectorKey, SectorTemplateMeta> = {
         ],
         customers: [],
       },
+      customEntities: [
+        {
+          key: "vehicles",
+          label: "Araçlar (Plaka)",
+          singularLabel: "Araç",
+          description: "Servise gelen araçların plaka, şase, kilometre ve muayene kayıtları",
+          fields: [
+            { key: "plate", label: "Plaka", type: "text", required: true },
+            { key: "brand_model", label: "Marka / Model", type: "text", required: true },
+            { key: "vin_no", label: "Şase No (VIN)", type: "text", required: false },
+            { key: "last_km", label: "Son Kilometre", type: "number", required: false },
+          ],
+        },
+      ],
       dashboardWidgets: [
         { key: "stage_count", label: "Onarımdaki Araçlar", config: { stageKey: "repair" } },
         { key: "stage_count", label: "Teslime Hazır", config: { stageKey: "ready" } },

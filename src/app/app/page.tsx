@@ -9,6 +9,7 @@ import { listQuotes } from "@/modules/quotes/quote.service";
 import { listWorkOrders } from "@/modules/work-orders/work-order.service";
 import { listFinancialEntries } from "@/modules/finance/finance.service";
 import { listTenantMembers } from "@/modules/members/member.service";
+import { listCustomRecords } from "@/modules/custom-entities/custom-record.service";
 import { IsbirikLogo } from "@/components/brand/IsbirikLogo";
 import { DynamicWorkspaceShell } from "@/components/dynamic/DynamicWorkspaceShell";
 
@@ -57,7 +58,7 @@ export default async function TenantAppPage() {
 
   const canManageTeam = hasPermission(session.role, "members:manage");
 
-  const [customers, catalog, quotes, workOrders, finance, members] =
+  const [customers, catalog, quotes, workOrders, finance, members, customRecords] =
     await Promise.all([
       listCustomers(session.tenantId),
       listCatalogItems(session.tenantId),
@@ -65,6 +66,7 @@ export default async function TenantAppPage() {
       listWorkOrders(session.tenantId),
       listFinancialEntries(session.tenantId),
       canManageTeam ? listTenantMembers(session.tenantId) : Promise.resolve([]),
+      listCustomRecords(session.tenantId),
     ]);
 
   return (
@@ -157,6 +159,14 @@ export default async function TenantAppPage() {
           fullName: m.user.fullName,
           email: m.user.email,
         },
+      }))}
+      initialCustomRecords={customRecords.map((r) => ({
+        id: r.id,
+        entityKey: r.entityKey,
+        title: r.title,
+        status: r.status,
+        data: (r.data ?? {}) as Record<string, unknown>,
+        createdAt: r.createdAt.toISOString(),
       }))}
     />
   );

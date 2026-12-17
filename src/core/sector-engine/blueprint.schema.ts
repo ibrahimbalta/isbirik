@@ -68,6 +68,14 @@ export const dashboardWidgetSchema = z.object({
   config: z.record(z.union([z.string(), z.number(), z.boolean()])).default({}),
 });
 
+export const customEntitySchema = z.object({
+  key: z.string().min(2).max(40).regex(/^[a-z0-9_]+$/),
+  label: z.string().trim().min(2).max(40),
+  singularLabel: z.string().trim().min(2).max(40),
+  description: z.string().trim().max(160).optional(),
+  fields: z.array(customFieldSchema).min(1).max(12),
+});
+
 export const workspaceBlueprintSchema = z
   .object({
     schemaVersion: z.literal("1.0"),
@@ -101,6 +109,7 @@ export const workspaceBlueprintSchema = z
       work_orders: z.array(customFieldSchema).max(15).default([]),
       customers: z.array(customFieldSchema).max(10).default([]),
     }),
+    customEntities: z.array(customEntitySchema).max(4).default([]),
     dashboardWidgets: z.array(dashboardWidgetSchema).min(2).max(6),
     inventoryMode: inventoryModeSchema,
   })
@@ -146,3 +155,4 @@ export const workspaceBlueprintSchema = z
 export type WorkspaceBlueprint = z.infer<typeof workspaceBlueprintSchema>;
 export type WorkflowStage = z.infer<typeof workflowStageSchema>;
 export type CustomFieldDef = z.infer<typeof customFieldSchema>;
+export type CustomEntityDef = z.infer<typeof customEntitySchema>;

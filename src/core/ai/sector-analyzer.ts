@@ -114,6 +114,8 @@ Zorunlu Kurallar:
 - enabledModules sadece şunlardan seçilebilir: customers, quotes, work_orders, inventory, finance, tracking_link.
 - navigation.module sadece "core" veya enabledModules içindeki değerlerden biri olabilir.
 - customFields nesnesi hem "work_orders" hem "customers" dizilerini içermeli; alan type değerleri sadece şunlar olabilir: text, textarea, number, currency, date, select, boolean. ("select" tipinde options dizisi zorunludur.)
+- customEntities dizisinde mutlaka bu sektöre özel 1 ile 3 arası ana kayıt ekranı (ERP tablosu) tanımla! Örnek: Oto servis için "araclar" (Araçlar), Diş Lab için "klinikler" (Klinikler & Hekimler), Gelinlikçi için "gelinlikler" (Gelinlik Modelleri), Yat Bakım için "tekneler" (Tekneler & Yatlar), Emlak için "portfoyler" (Portföyler). Her customEntity nesnesi { key, label, singularLabel, description, fields: [...] } biçiminde olmalı.
+- Eğer işletme fiziksel stok/malzeme kullanmayan saf bir hizmet/danışmanlık firmasıysa enabledModules ve navigation içinden "inventory" modülünü çıkar.
 - dashboardWidgets key değerleri sadece şunlar olabilir: stage_count, upcoming_due, open_quotes_total, low_stock_count, monthly_collections.
 - inventoryMode sadece şunlardan biri olabilir: custom_material_list, recipe_bom, parts_consumption, technician_bag.
 - confidence 0.85 ile 0.99 arasında bir sayı olmalı.
@@ -165,6 +167,23 @@ function sanitizeAiBlueprintCandidate(raw: unknown): unknown {
     }
     if (!Array.isArray(cf.customers)) cf.customers = [];
     obj.customFields = cf;
+  }
+  if (Array.isArray(obj.customEntities)) {
+    obj.customEntities = obj.customEntities.slice(0, 4).map((e, idx) => {
+      if (!e || typeof e !== "object") return e;
+      const ent = { ...(e as Record<string, unknown>) };
+      ent.key = sanitizeKey(ent.key, `entity_${idx + 1}`);
+      if (Array.isArray(ent.fields)) {
+        ent.fields = ent.fields.slice(0, 12).map((f, fIdx) =>
+          f && typeof f === "object"
+            ? { ...(f as Record<string, unknown>), key: sanitizeKey((f as Record<string, unknown>).key, `efield_${fIdx + 1}`) }
+            : f
+        );
+      }
+      return ent;
+    });
+  } else {
+    obj.customEntities = [];
   }
   return obj;
 }

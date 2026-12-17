@@ -107,6 +107,7 @@ model Tenant {
   workOrders            WorkOrder[]
   workOrderItems        WorkOrderItem[]
   workOrderPhotos       WorkOrderPhoto[]
+  customRecords         CustomRecord[]
   inventoryMovements    InventoryMovement[]
   financialEntries      FinancialEntry[]
   publicTrackingLinks   PublicTrackingLink[]
@@ -321,6 +322,22 @@ model WorkOrderPhoto {
 
   @@index([tenantId, workOrderId])
   @@map("work_order_photos")
+}
+
+model CustomRecord {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  entityKey String   @map("entity_key")
+  title     String
+  status    String   @default("Aktif")
+  data      Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, entityKey])
+  @@map("custom_records")
 }
 
 model InventoryMovement {
