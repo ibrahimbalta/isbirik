@@ -1,11 +1,14 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getVerifiedTenantSession } from "@/core/auth/session";
+import { hasPermission } from "@/core/auth/rbac";
 import { getActiveTenantBlueprint } from "@/core/sector-engine/config.service";
 import { listCustomers } from "@/modules/customers/customer.service";
 import { listCatalogItems } from "@/modules/inventory/inventory.service";
+import { listQuotes } from "@/modules/quotes/quote.service";
 import { listWorkOrders } from "@/modules/work-orders/work-order.service";
 import { listFinancialEntries } from "@/modules/finance/finance.service";
+import { listTenantMembers } from "@/modules/members/member.service";
 import { IsbirikLogo } from "@/components/brand/IsbirikLogo";
 import { DynamicWorkspaceShell } from "@/components/dynamic/DynamicWorkspaceShell";
 
@@ -52,18 +55,24 @@ export default async function TenantAppPage() {
     );
   }
 
-  const [customers, catalog, workOrders, finance] = await Promise.all([
-    listCustomers(session.tenantId),
-    listCatalogItems(session.tenantId),
-    listWorkOrders(session.tenantId),
-    listFinancialEntries(session.tenantId),
-  ]);
+  const canManageTeam = hasPermission(session.role, "members:manage");
+
+  const [customers, catalog, quotes, workOrders, finance, members] =
+    await Promise.all([
+      listCustomers(session.tenantId),
+      listCatalogItems(session.tenantId),
+      listQuotes(session.tenantId),
+      listWorkOrders(session.tenantId),
+      listFinancialEntries(session.tenantId),
+      canManageTeam ? listTenantMembers(session.tenantId) : Promise.resolve([]),
+    ]);
 
   return (
     <DynamicWorkspaceShell
       tenantName={session.tenantName}
       userFullName={session.fullName}
       userRole={session.role}
+      canManageTeam={canManageTeam}
       configVersion={activeConfig.version}
       blueprint={activeConfig.blueprint}
       initialCustomers={customers.map((c) => ({
@@ -80,6 +89,25 @@ export default async function TenantAppPage() {
         stockQty: Number(i.stockQty),
         minStockQty: Number(i.minStockQty),
         unitPrice: Number(i.unitPrice),
+        recipes: i.parentRecipes.map((r) => ({
+          id: r.id,
+          quantity: Number(r.quantity),
+          componentItem: r.componentItem,
+        })),
+      }))}
+      initialQuotes={quotes.map((q) => ({
+        id: q.id,
+        quoteNo: q.quoteNo,
+        status: q.status,
+        total: Number(q.total),
+        customer: q.customer,
+        lines: q.lines.map((l) => ({
+          id: l.id,
+          description: l.description,
+          quantity: Number(l.quantity),
+          unitPrice: Number(l.unitPrice),
+        })),
+        workOrder: q.workOrder,
       }))}
       initialWorkOrders={workOrders.map((w) => ({
         id: w.id,
@@ -98,6 +126,15 @@ export default async function TenantAppPage() {
         amount: Number(f.amount),
         description: f.description,
         entryDate: f.entryDate.toISOString(),
+      }))}
+      initialMembers={members.map((m) => ({
+        id: m.id,
+        role: m.role,
+        user: {
+          id: m.user.id,
+          fullName: m.user.fullName,
+          email: m.user.email,
+        },
       }))}
     />
   );

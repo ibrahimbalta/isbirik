@@ -1,6 +1,26 @@
 -- İşbirik Multi-Tenant PostgreSQL Row Level Security (RLS) Policies
 -- Apply after initial Prisma migration.
+-- Creates a dedicated NOBYPASSRLS role (`isbirik_app`) so RLS is strictly enforced
+-- even when connecting as a managed DB owner role (e.g. Neon `neondb_owner`).
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'isbirik_app') THEN
+    CREATE ROLE isbirik_app NOLOGIN NOBYPASSRLS;
+  ELSE
+    ALTER ROLE isbirik_app NOBYPASSRLS;
+  END IF;
+  EXECUTE format('GRANT isbirik_app TO %I', current_user);
+END $$;
+
+GRANT USAGE ON SCHEMA public TO isbirik_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO isbirik_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO isbirik_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO isbirik_app;
+
 -- Every tenant-scoped query MUST execute inside a transaction that calls:
+--   SET LOCAL ROLE isbirik_app;
 --   SELECT set_config('app.current_tenant_id', '<tenant_uuid>', true);
 
 DO $$

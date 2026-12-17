@@ -22,6 +22,7 @@ export async function withTenantContext<T>(
   }
 
   return client.$transaction(async (tx) => {
+    await tx.$executeRaw`SET LOCAL ROLE isbirik_app`;
     await tx.$executeRaw`SELECT set_config('app.current_tenant_id', ${parsedTenantId.data}, true)`;
     return operation(tx);
   });

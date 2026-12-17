@@ -80,8 +80,8 @@ describe("Phase 1 — Core Security, Auth, RBAC & Tenant Context", () => {
     );
 
     expect(result).toBe("isolated-result");
-    expect(executeRaw).toHaveBeenCalledTimes(1);
-    const rawArgs = executeRaw.mock.calls[0];
-    expect(rawArgs[1]).toBe(tenantId);
+    expect(executeRaw).toHaveBeenCalledTimes(2);
+    const setConfigArgs = executeRaw.mock.calls[1];
+    expect(setConfigArgs[1]).toBe(tenantId);
   });
 });

@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { WorkspaceBlueprint } from "@/core/sector-engine/blueprint.schema";
 import { IsbirikLogo } from "@/components/brand/IsbirikLogo";
 import { DynamicFieldInput } from "./DynamicFieldInput";
+import { QuotesTab, WorkspaceQuote } from "./QuotesTab";
+import { InventoryTab } from "./InventoryTab";
+import { TeamTab, WorkspaceMember } from "./TeamTab";
 
 export interface WorkspaceCustomer {
   id: string;
@@ -22,6 +25,11 @@ export interface WorkspaceCatalogItem {
   stockQty: number;
   minStockQty: number;
   unitPrice: number;
+  recipes?: {
+    id: string;
+    quantity: number;
+    componentItem: { id: string; name: string; unit: string };
+  }[];
 }
 
 export interface WorkspaceWorkOrder {
@@ -48,24 +56,30 @@ interface DynamicWorkspaceShellProps {
   tenantName: string;
   userFullName: string;
   userRole: string;
+  canManageTeam: boolean;
   configVersion: number;
   blueprint: WorkspaceBlueprint;
   initialCustomers: WorkspaceCustomer[];
   initialCatalog: WorkspaceCatalogItem[];
+  initialQuotes: WorkspaceQuote[];
   initialWorkOrders: WorkspaceWorkOrder[];
   initialFinance: WorkspaceFinancialEntry[];
+  initialMembers: WorkspaceMember[];
 }
 
 export function DynamicWorkspaceShell({
   tenantName,
   userFullName,
   userRole,
+  canManageTeam,
   configVersion,
   blueprint,
   initialCustomers,
   initialCatalog,
+  initialQuotes,
   initialWorkOrders,
   initialFinance,
+  initialMembers,
 }: DynamicWorkspaceShellProps) {
   const router = useRouter();
   const [activeNav, setActiveNav] = useState<string>(
@@ -73,8 +87,10 @@ export function DynamicWorkspaceShell({
   );
   const [customers, setCustomers] = useState(initialCustomers);
   const [catalog, setCatalog] = useState(initialCatalog);
+  const [quotes, setQuotes] = useState(initialQuotes);
   const [workOrders, setWorkOrders] = useState(initialWorkOrders);
   const [finance, setFinance] = useState(initialFinance);
+  const [members, setMembers] = useState(initialMembers);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [shareModal, setShareModal] = useState<{
     trackingUrl: string;
@@ -82,15 +98,7 @@ export function DynamicWorkspaceShell({
     message: string;
   } | null>(null);
 
-  // Quick create states
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
-  const [newCatalog, setNewCatalog] = useState({
-    name: "",
-    unit: "adet",
-    stockQty: 0,
-    minStockQty: 5,
-    unitPrice: 0,
-  });
   const [newWorkOrder, setNewWorkOrder] = useState<{
     customerId: string;
     title: string;
@@ -140,29 +148,6 @@ export function DynamicWorkspaceShell({
     notify(`${blueprint.terminology.customer} eklendi.`);
   }
 
-  async function handleCreateCatalog(e: React.FormEvent) {
-    e.preventDefault();
-    const res = await fetch("/api/v1/catalog", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newCatalog),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      notify(data?.error?.message ?? "Stok kalemi eklenemedi.");
-      return;
-    }
-    const created = {
-      ...data.item,
-      stockQty: Number(data.item.stockQty),
-      minStockQty: Number(data.item.minStockQty),
-      unitPrice: Number(data.item.unitPrice),
-    };
-    setCatalog([created, ...catalog]);
-    setNewCatalog({ name: "", unit: "adet", stockQty: 0, minStockQty: 5, unitPrice: 0 });
-    notify(`${blueprint.terminology.catalogItem} eklendi.`);
-  }
-
   async function handleCreateWorkOrder(e: React.FormEvent) {
     e.preventDefault();
     const res = await fetch("/api/v1/work-orders", {
@@ -181,7 +166,12 @@ export function DynamicWorkspaceShell({
       customData: (data.workOrder.customData ?? {}) as Record<string, unknown>,
     };
     setWorkOrders([created, ...workOrders]);
-    setNewWorkOrder((prev) => ({ ...prev, title: "", totalAmount: 0, customData: {} }));
+    setNewWorkOrder((prev) => ({
+      ...prev,
+      title: "",
+      totalAmount: 0,
+      customData: {},
+    }));
     notify(`${blueprint.terminology.workOrder} oluşturuldu.`);
   }
 
@@ -246,18 +236,30 @@ export function DynamicWorkspaceShell({
       },
       ...finance,
     ]);
-    setNewFinance({ type: "COLLECTION", method: "CASH", amount: 0, description: "" });
+    setNewFinance({
+      type: "COLLECTION",
+      method: "CASH",
+      amount: 0,
+      description: "",
+    });
     notify("Finans kaydı işlendi.");
   }
 
-  // Compute dynamic KPI values from live tenant data
-  function computeWidgetValue(widget: WorkspaceBlueprint["dashboardWidgets"][number]) {
+  function computeWidgetValue(
+    widget: WorkspaceBlueprint["dashboardWidgets"][number]
+  ) {
     if (widget.key === "stage_count") {
       const stageKey = String(widget.config.stageKey ?? "");
       return `${workOrders.filter((w) => w.stageKey === stageKey).length}`;
     }
     if (widget.key === "low_stock_count") {
       return `${catalog.filter((c) => c.stockQty <= c.minStockQty).length}`;
+    }
+    if (widget.key === "open_quotes_total") {
+      const sum = quotes
+        .filter((q) => !q.workOrder)
+        .reduce((acc, q) => acc + q.total, 0);
+      return `₺${sum.toLocaleString("tr-TR")}`;
     }
     if (widget.key === "monthly_collections") {
       const sum = finance
@@ -272,7 +274,7 @@ export function DynamicWorkspaceShell({
     <div className="min-h-screen bg-[#FAF9F6] text-[#141413] flex flex-col">
       {/* Topbar */}
       <header className="sticky top-0 z-30 border-b hairline bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <IsbirikLogo variant="light" />
             <span className="hidden sm:inline-block text-[12px] px-2.5 py-0.5 rounded bg-[#EAE7DF] text-[#57534E] font-medium">
@@ -329,6 +331,20 @@ export function DynamicWorkspaceShell({
                 </button>
               );
             })}
+
+            {canManageTeam && (
+              <button
+                type="button"
+                onClick={() => setActiveNav("team")}
+                className={`px-3 py-2 rounded-md text-left whitespace-nowrap flex items-center justify-between transition cursor-pointer lg:mt-3 lg:border-t lg:border-[#E5E2DC] lg:pt-3 ${
+                  activeNav === "team"
+                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-medium"
+                    : "text-[#57534E] hover:bg-[#EAE7DF]/60"
+                }`}
+              >
+                <span>Ekip & Yetkiler</span>
+              </button>
+            )}
           </nav>
         </aside>
 
@@ -355,7 +371,6 @@ export function DynamicWorkspaceShell({
           {/* DASHBOARD / WORK ORDERS VIEW */}
           {(activeNav === "dashboard" || activeNav === "work_orders") && (
             <div className="space-y-6">
-              {/* New Dynamic Work Order Form */}
               <form
                 onSubmit={handleCreateWorkOrder}
                 className="rounded-xl border hairline bg-white p-5 space-y-4"
@@ -372,7 +387,10 @@ export function DynamicWorkspaceShell({
                       required
                       value={newWorkOrder.customerId}
                       onChange={(e) =>
-                        setNewWorkOrder({ ...newWorkOrder, customerId: e.target.value })
+                        setNewWorkOrder({
+                          ...newWorkOrder,
+                          customerId: e.target.value,
+                        })
                       }
                       className="w-full rounded-md border hairline bg-white px-3 py-2 text-[13px]"
                     >
@@ -393,7 +411,10 @@ export function DynamicWorkspaceShell({
                       type="text"
                       value={newWorkOrder.title}
                       onChange={(e) =>
-                        setNewWorkOrder({ ...newWorkOrder, title: e.target.value })
+                        setNewWorkOrder({
+                          ...newWorkOrder,
+                          title: e.target.value,
+                        })
                       }
                       className="w-full rounded-md border hairline px-3 py-2 text-[13px]"
                     />
@@ -418,7 +439,6 @@ export function DynamicWorkspaceShell({
                   </div>
                 </div>
 
-                {/* Sector-Specific Dynamic Fields */}
                 {blueprint.customFields.work_orders.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2 border-t hairline">
                     {blueprint.customFields.work_orders.map((field) => (
@@ -450,7 +470,6 @@ export function DynamicWorkspaceShell({
                 </div>
               </form>
 
-              {/* Dynamic Kanban Stages */}
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
                 {blueprint.workflowStages.map((stage) => {
                   const stageOrders = workOrders.filter(
@@ -476,7 +495,9 @@ export function DynamicWorkspaceShell({
                             className="p-3 rounded-lg bg-white border hairline space-y-2"
                           >
                             <div className="flex items-center justify-between text-[11px] text-[#78716C]">
-                              <span className="font-mono">{wo.orderNo}</span>
+                              <span className="font-mono-code">
+                                {wo.orderNo}
+                              </span>
                               <span className="font-semibold text-[#141413] tabular">
                                 ₺{wo.totalAmount.toLocaleString("tr-TR")}
                               </span>
@@ -586,83 +607,61 @@ export function DynamicWorkspaceShell({
             </div>
           )}
 
-          {/* INVENTORY / CATALOG VIEW */}
-          {activeNav === "inventory" && (
-            <div className="space-y-4">
-              <form
-                onSubmit={handleCreateCatalog}
-                className="rounded-xl border hairline bg-white p-5 grid grid-cols-1 sm:grid-cols-5 gap-3"
-              >
-                <input
-                  required
-                  type="text"
-                  placeholder={`${blueprint.terminology.catalogItem} adı`}
-                  value={newCatalog.name}
-                  onChange={(e) =>
-                    setNewCatalog({ ...newCatalog, name: e.target.value })
-                  }
-                  className="sm:col-span-2 rounded-md border hairline px-3 py-2 text-[13px]"
-                />
-                <input
-                  type="text"
-                  placeholder="Birim (adet/plaka)"
-                  value={newCatalog.unit}
-                  onChange={(e) =>
-                    setNewCatalog({ ...newCatalog, unit: e.target.value })
-                  }
-                  className="rounded-md border hairline px-3 py-2 text-[13px]"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  placeholder="Stok"
-                  value={newCatalog.stockQty}
-                  onChange={(e) =>
-                    setNewCatalog({
-                      ...newCatalog,
-                      stockQty: Number(e.target.value),
-                    })
-                  }
-                  className="rounded-md border hairline px-3 py-2 text-[13px]"
-                />
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-md bg-[#0F3D2E] text-[#FAF9F6] text-[13px] font-medium cursor-pointer"
-                >
-                  Ekle
-                </button>
-              </form>
+          {/* QUOTES VIEW */}
+          {activeNav === "quotes" && (
+            <QuotesTab
+              customerLabel={blueprint.terminology.customer}
+              quoteLabel={blueprint.terminology.quote}
+              workOrderLabel={blueprint.terminology.workOrder}
+              customers={customers}
+              catalog={catalog}
+              quotes={quotes}
+              onQuoteCreated={(q) => setQuotes([q, ...quotes])}
+              onQuoteConverted={(quoteId, wo) => {
+                setQuotes((prev) =>
+                  prev.map((q) =>
+                    q.id === quoteId
+                      ? {
+                          ...q,
+                          status: "APPROVED",
+                          workOrder: { id: wo.id, orderNo: wo.orderNo },
+                        }
+                      : q
+                  )
+                );
+                setWorkOrders([wo, ...workOrders]);
+              }}
+              onShareModal={setShareModal}
+              onNotify={notify}
+            />
+          )}
 
-              <div className="rounded-xl border hairline bg-white divide-y divide-[#E5E2DC]">
-                {catalog.map((item) => (
-                  <div
-                    key={item.id}
-                    className="px-5 py-3.5 flex items-center justify-between text-[13px]"
-                  >
-                    <div>
-                      <span className="font-medium">{item.name}</span>
-                      <span className="ml-2 text-[11px] text-[#78716C]">
-                        ({item.unit})
-                      </span>
-                    </div>
-                    <span
-                      className={`font-semibold tabular ${
-                        item.stockQty <= item.minStockQty
-                          ? "text-[#C2592B]"
-                          : "text-[#0F3D2E]"
-                      }`}
-                    >
-                      {item.stockQty} {item.unit}
-                    </span>
-                  </div>
-                ))}
-                {catalog.length === 0 && (
-                  <div className="p-6 text-center text-[13px] text-[#78716C]">
-                    Henüz stok kalemi eklenmedi.
-                  </div>
-                )}
-              </div>
-            </div>
+          {/* INVENTORY / BOM VIEW */}
+          {activeNav === "inventory" && (
+            <InventoryTab
+              catalogLabel={blueprint.terminology.catalogItem}
+              catalog={catalog}
+              onCatalogCreated={(item) => setCatalog([item, ...catalog])}
+              onStockUpdated={(itemId, nextQty) =>
+                setCatalog((prev) =>
+                  prev.map((i) =>
+                    i.id === itemId ? { ...i, stockQty: nextQty } : i
+                  )
+                )
+              }
+              onRecipeAdded={(parentId, recipe) =>
+                setCatalog((prev) =>
+                  prev.map((i) => {
+                    if (i.id !== parentId) return i;
+                    const existing = (i.recipes ?? []).filter(
+                      (r) => r.componentItem.id !== recipe.componentItem.id
+                    );
+                    return { ...i, recipes: [...existing, recipe] };
+                  })
+                )
+              }
+              onNotify={notify}
+            />
           )}
 
           {/* FINANCE VIEW */}
@@ -677,7 +676,7 @@ export function DynamicWorkspaceShell({
                   onChange={(e) =>
                     setNewFinance({ ...newFinance, type: e.target.value })
                   }
-                  className="rounded-md border hairline px-3 py-2 text-[13px]"
+                  className="rounded-md border hairline bg-white px-3 py-2 text-[13px]"
                 >
                   <option value="COLLECTION">Tahsilat (+)</option>
                   <option value="PAYMENT">Ödeme (-)</option>
@@ -753,11 +752,13 @@ export function DynamicWorkspaceShell({
             </div>
           )}
 
-          {/* QUOTES VIEW */}
-          {activeNav === "quotes" && (
-            <div className="rounded-xl border hairline bg-white p-6 text-[13px] text-[#57534E]">
-              Teklif API’leri (`/api/v1/quotes` ve `/api/v1/quotes/[id]/convert`) aktif. Phase 4’te logolu PDF teklif çıktısı ve WhatsApp onay linki bu ekrana bağlanacak.
-            </div>
+          {/* TEAM & ROLES VIEW */}
+          {activeNav === "team" && canManageTeam && (
+            <TeamTab
+              members={members}
+              onMemberAdded={(m) => setMembers([...members, m])}
+              onNotify={notify}
+            />
           )}
         </main>
       </div>
@@ -767,7 +768,7 @@ export function DynamicWorkspaceShell({
           <div className="w-full max-w-md rounded-xl bg-white border hairline p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h4 className="text-[14px] font-semibold text-[#141413]">
-                Müşteri Canlı Takip Linki
+                Müşteri Canlı Takip / Onay Linki
               </h4>
               <button
                 type="button"

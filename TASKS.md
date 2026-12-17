@@ -45,6 +45,8 @@
 - [x] **Phase 4 Testleri:** Token izolasyonu, süre/aktiflik kontrolü ve WhatsApp telefon normalizasyonu (`tests/integration/phase4-tracking-pwa.test.ts`)
 
 ## Phase 5 — Kalite, Güvenlik & Yayın Hazırlığı
-- [ ] Tüm unit, integration, güvenlik ve Playwright E2E testlerinin geçişi
-- [ ] `.env.example`, Docker/PostgreSQL kurulum rehberi ve modül README’leri
-- [ ] Üretim ortamı kontrol listesi ve yayın raporu
+- [x] Teklifler UI + WhatsApp Onay Linki + Tek Tık İş Emrine Dönüştürme (`QuotesTab.tsx`)
+- [x] Ürün Reçetesi (BOM) & Hızlı Stok Hareketi UI (`InventoryTab.tsx`, `/api/v1/catalog/[id]/recipe`)
+- [x] Personel & Rol Yönetimi UI (`TeamTab.tsx`, `/api/v1/tenant/members`)
+- [x] Canlı Neon PostgreSQL Multi-Tenant RLS İzolasyon Testi (`tests/security/live-rls-isolation.test.ts`)
+- [x] GitHub + Netlify canlı üretim yayını ve uçtan uca doğrulama

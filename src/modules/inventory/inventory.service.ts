@@ -154,3 +154,61 @@ export async function recordStockMovement(
     return applyStockMovementInTx(tx, tenantId, actorUserId, rawInput);
   });
 }
+
+export const upsertRecipeItemSchema = z.object({
+  componentItemId: z.string().uuid(),
+  quantity: z.number().positive("Reçete miktarı sıfırdan büyük olmalıdır."),
+});
+
+export async function upsertRecipeComponent(
+  tenantId: string,
+  actorUserId: string,
+  parentItemId: string,
+  rawInput: z.infer<typeof upsertRecipeItemSchema>
+) {
+  const input = upsertRecipeItemSchema.parse(rawInput);
+  if (parentItemId === input.componentItemId) {
+    throw new BusinessRuleError(
+      "SELF_RECIPE_NOT_ALLOWED",
+      "Bir ürün kendi reçetesine bileşen olarak eklenemez.",
+      400
+    );
+  }
+
+  return withTenantContext(tenantId, async (tx) => {
+    const recipe = await tx.recipeItem.upsert({
+      where: {
+        tenantId_parentItemId_componentItemId: {
+          tenantId,
+          parentItemId,
+          componentItemId: input.componentItemId,
+        },
+      },
+      update: { quantity: input.quantity },
+      create: {
+        tenantId,
+        parentItemId,
+        componentItemId: input.componentItemId,
+        quantity: input.quantity,
+      },
+      include: {
+        componentItem: { select: { id: true, name: true, unit: true } },
+      },
+    });
+
+    await writeAuditLog(tx, {
+      tenantId,
+      actorUserId,
+      action: "RECIPE_COMPONENT_SAVED",
+      entityType: "RecipeItem",
+      entityId: recipe.id,
+      afterJson: {
+        parentItemId,
+        componentItemId: input.componentItemId,
+        quantity: input.quantity,
+      },
+    });
+
+    return recipe;
+  });
+}
