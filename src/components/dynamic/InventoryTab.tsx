@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
+import { Upload } from "lucide-react";
 import { WorkspaceCatalogItem } from "./DynamicWorkspaceShell";
+import { BulkImportModal } from "./BulkImportModal";
 
 interface InventoryTabProps {
   catalogLabel: string;
   catalog: WorkspaceCatalogItem[];
   onCatalogCreated: (item: WorkspaceCatalogItem) => void;
+  onCatalogBulkImported?: (items: WorkspaceCatalogItem[]) => void;
   onStockUpdated: (itemId: string, nextQty: number) => void;
   onRecipeAdded: (
     parentItemId: string,
@@ -26,10 +29,12 @@ export function InventoryTab({
   catalogLabel,
   catalog,
   onCatalogCreated,
+  onCatalogBulkImported,
   onStockUpdated,
   onRecipeAdded,
   onNotify,
 }: InventoryTabProps) {
+  const [showImportModal, setShowImportModal] = useState(false);
   const [newItem, setNewItem] = useState({
     name: "",
     kind: "PRODUCT",
@@ -123,6 +128,21 @@ export function InventoryTab({
 
   return (
     <div className="space-y-5">
+      {/* Header with Bulk Import */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[14px] font-semibold text-[#141413]">
+          {catalogLabel} Yönetimi ({catalog.length})
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowImportModal(true)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#0F3D2E]/30 bg-[#0F3D2E]/8 hover:bg-[#0F3D2E]/15 text-[#0F3D2E] text-[12px] font-semibold cursor-pointer"
+        >
+          <Upload className="w-3.5 h-3.5" />
+          Excel / CSV Toplu Yükle
+        </button>
+      </div>
+
       {/* Add Catalog Item */}
       <form
         onSubmit={handleCreateCatalog}
@@ -297,6 +317,26 @@ export function InventoryTab({
           </div>
         )}
       </div>
+      {showImportModal && (
+        <BulkImportModal
+          mode="catalog"
+          onClose={() => setShowImportModal(false)}
+          onImported={(data) => {
+            const added = (data.items ?? []).map((it) => ({
+              ...it,
+              recipes: [],
+            }));
+            if (added.length > 0) {
+              if (onCatalogBulkImported) {
+                onCatalogBulkImported(added);
+              } else {
+                added.forEach((it) => onCatalogCreated(it));
+              }
+            }
+          }}
+          onNotify={onNotify}
+        />
+      )}
     </div>
   );
 }

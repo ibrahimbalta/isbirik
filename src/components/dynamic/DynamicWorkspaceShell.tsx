@@ -28,6 +28,7 @@ import {
   Trash2,
   TrendingUp,
   Truck,
+  Upload,
   Users,
   Wallet,
   X,
@@ -51,6 +52,7 @@ import { History360Modal, History360Target } from "./History360Modal";
 import { DebtLedgerTab } from "./DebtLedgerTab";
 import { ChecksTab } from "./ChecksTab";
 import { QuickAddModal } from "./QuickAddModal";
+import { BulkImportModal } from "./BulkImportModal";
 
 export interface WorkspaceCustomer {
   id: string;
@@ -179,6 +181,7 @@ export function DynamicWorkspaceShell({
     initialWorkOrders.length === 0
   );
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [showCustomerImport, setShowCustomerImport] = useState(false);
   const [clearingDemo, setClearingDemo] = useState(false);
   const [draggingWorkOrderId, setDraggingWorkOrderId] = useState<string | null>(
     null
@@ -512,6 +515,12 @@ export function DynamicWorkspaceShell({
   );
 
   const todayDateStr = new Date().toISOString().slice(0, 10);
+  const todayDueOrders = workOrders.filter(
+    (w) =>
+      w.dueDate &&
+      !terminalStageKeys.has(w.stageKey) &&
+      String(w.dueDate).slice(0, 10) === todayDateStr
+  );
   const monthPrefix = todayDateStr.slice(0, 7);
   const todayFinanceEntries = finance.filter(
     (f) => String(f.entryDate).slice(0, 10) === todayDateStr
@@ -1168,6 +1177,88 @@ export function DynamicWorkspaceShell({
             </div>
           </div>
 
+          {/* Günlük "Bugün Ne Var?" Özeti */}
+          {(activeNav === "dashboard" || activeNav === "work_orders") && (
+            <div className="rounded-xl border hairline bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,20,19,0.03)] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#C2592B]" />
+                  <h2 className="text-[14px] font-bold text-[#141413]">
+                    Bugün Ne Var?
+                  </h2>
+                  <span className="text-[11.5px] text-[#78716C]">
+                    {new Date().toLocaleDateString("tr-TR", {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                    })}
+                  </span>
+                </div>
+                <span className="text-[11px] text-[#78716C]">
+                  Detaya gitmek için kartlara tıklayın
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-[12.5px]">
+                <button
+                  type="button"
+                  onClick={() => setActiveNav("calendar")}
+                  className="text-left p-3 rounded-lg border hairline bg-[#FAF9F6] hover:bg-sky-50 hover:border-sky-200 transition cursor-pointer"
+                >
+                  <div className="text-[11px] text-[#57534E]">Bugün Teslim</div>
+                  <div className="text-[18px] font-extrabold tabular text-sky-700 mt-0.5">
+                    {todayDueOrders.length} iş
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveNav("work_orders")}
+                  className="text-left p-3 rounded-lg border hairline bg-[#FAF9F6] hover:bg-orange-50 hover:border-[#C2592B]/30 transition cursor-pointer"
+                >
+                  <div className="text-[11px] text-[#57534E]">Geciken Termin</div>
+                  <div
+                    className={`text-[18px] font-extrabold tabular mt-0.5 ${
+                      overdueOrders.length > 0 ? "text-[#C2592B]" : "text-[#0F3D2E]"
+                    }`}
+                  >
+                    {overdueOrders.length} iş
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveNav("checks")}
+                  className="text-left p-3 rounded-lg border hairline bg-[#FAF9F6] hover:bg-amber-50 hover:border-amber-300 transition cursor-pointer"
+                >
+                  <div className="text-[11px] text-[#57534E]">7 Gün İçinde Çek/Senet</div>
+                  <div
+                    className={`text-[18px] font-extrabold tabular mt-0.5 ${
+                      urgentChecksCount > 0 ? "text-amber-700" : "text-[#0F3D2E]"
+                    }`}
+                  >
+                    {urgentChecksCount} evrak
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveNav("debt_ledger")}
+                  className="text-left p-3 rounded-lg border hairline bg-[#FAF9F6] hover:bg-emerald-50 hover:border-[#0F3D2E]/30 transition cursor-pointer"
+                >
+                  <div className="text-[11px] text-[#57534E]">Toplam Alacak</div>
+                  <div
+                    className={`text-[18px] font-extrabold tabular mt-0.5 ${
+                      totalReceivable > 0 ? "text-[#C2592B]" : "text-[#0F3D2E]"
+                    }`}
+                  >
+                    ₺{totalReceivable.toLocaleString("tr-TR")}
+                  </div>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Colorful Icon-Rich KPI Stat Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             {blueprint.dashboardWidgets.map((w, idx) => {
@@ -1594,6 +1685,20 @@ export function DynamicWorkspaceShell({
           {/* CUSTOMERS VIEW */}
           {activeNav === "customers" && (
             <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[14px] font-semibold text-[#141413]">
+                  {blueprint.terminology.customer} Listesi ({customers.length})
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCustomerImport(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#0F3D2E]/30 bg-[#0F3D2E]/8 hover:bg-[#0F3D2E]/15 text-[#0F3D2E] text-[12px] font-semibold cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Excel / CSV Toplu Yükle
+                </button>
+              </div>
+
               <form
                 onSubmit={handleCreateCustomer}
                 className="rounded-xl border hairline bg-white p-5 flex flex-col sm:flex-row gap-3"
@@ -1719,6 +1824,9 @@ export function DynamicWorkspaceShell({
               catalogLabel={blueprint.terminology.catalogItem}
               catalog={catalog}
               onCatalogCreated={(item) => setCatalog([item, ...catalog])}
+              onCatalogBulkImported={(items) =>
+                setCatalog((prev) => [...items, ...prev])
+              }
               onStockUpdated={(itemId, nextQty) =>
                 setCatalog((prev) =>
                   prev.map((i) =>
@@ -2046,6 +2154,25 @@ export function DynamicWorkspaceShell({
           )}
         </main>
       </div>
+
+      {showCustomerImport && (
+        <BulkImportModal
+          mode="customers"
+          onClose={() => setShowCustomerImport(false)}
+          onImported={(data) => {
+            if (data.customers && data.customers.length > 0) {
+              setCustomers((prev) => [...data.customers!, ...prev]);
+              if (!newWorkOrder.customerId) {
+                setNewWorkOrder((prev) => ({
+                  ...prev,
+                  customerId: data.customers![0].id,
+                }));
+              }
+            }
+          }}
+          onNotify={notify}
+        />
+      )}
 
       {showQuickAdd && (
         <QuickAddModal
