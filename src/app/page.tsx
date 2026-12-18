@@ -777,7 +777,7 @@ export default function HomePage() {
             </ul>
           </div>
           <div className="space-y-2.5">
-            <div className="font-semibold text-[#141413]">Hesap</div>
+            <div className="font-semibold text-[#141413]">Hesap &amp; Yasal</div>
             <ul className="space-y-1.5 text-[#57534E]">
               <li>
                 <Link href="/kayit" className="hover:text-[#141413]">
@@ -789,13 +789,38 @@ export default function HomePage() {
                   Panel Girişi
                 </Link>
               </li>
+              <li>
+                <Link href="/kvkk" className="hover:text-[#141413]">
+                  KVKK Aydınlatma Metni
+                </Link>
+              </li>
+              <li>
+                <Link href="/gizlilik" className="hover:text-[#141413]">
+                  Gizlilik Politikası
+                </Link>
+              </li>
+              <li>
+                <Link href="/kullanim-kosullari" className="hover:text-[#141413]">
+                  Kullanım Koşulları
+                </Link>
+              </li>
               <li className="text-[#78716C]">destek@isbirik.com</li>
             </ul>
           </div>
         </div>
         <div className="max-w-6xl mx-auto px-5 sm:px-8 mt-10 pt-6 border-t hairline flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-[#78716C]">
           <div>© {new Date().getFullYear()} İşbirik. Tüm hakları saklıdır.</div>
-          <div>Multi-Tenant PostgreSQL RLS · Standart PWA</div>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/kvkk" className="hover:text-[#141413]">
+              KVKK
+            </Link>
+            <Link href="/gizlilik" className="hover:text-[#141413]">
+              Gizlilik
+            </Link>
+            <Link href="/kullanim-kosullari" className="hover:text-[#141413]">
+              Kullanım Koşulları
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

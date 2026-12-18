@@ -14,12 +14,17 @@ export default function RegisterPage() {
     phone: "",
     password: "",
   });
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!acceptedLegal) {
+      setError("Devam etmek için Kullanım Koşulları ve KVKK onayını işaretlemelisiniz.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/v1/auth/register", {
@@ -123,6 +128,42 @@ export default function RegisterPage() {
                 className="w-full rounded-md border hairline px-3 py-2 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
               />
             </div>
+
+            <label className="flex items-start gap-2.5 pt-1 text-[12px] text-[#57534E] leading-relaxed cursor-pointer">
+              <input
+                type="checkbox"
+                required
+                checked={acceptedLegal}
+                onChange={(e) => setAcceptedLegal(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-[#D6D3CD] accent-[#0F3D2E] shrink-0"
+              />
+              <span>
+                <Link
+                  href="/kullanim-kosullari"
+                  target="_blank"
+                  className="text-[#0F3D2E] font-medium hover:underline"
+                >
+                  Kullanım Koşulları
+                </Link>
+                &rsquo;nı ve{" "}
+                <Link
+                  href="/gizlilik"
+                  target="_blank"
+                  className="text-[#0F3D2E] font-medium hover:underline"
+                >
+                  Gizlilik Politikası
+                </Link>
+                &rsquo;nı okudum, kabul ediyorum;{" "}
+                <Link
+                  href="/kvkk"
+                  target="_blank"
+                  className="text-[#0F3D2E] font-medium hover:underline"
+                >
+                  KVKK Aydınlatma Metni
+                </Link>{" "}
+                kapsamında bilgilendirildim.
+              </span>
+            </label>
 
             <button
               disabled={loading}
