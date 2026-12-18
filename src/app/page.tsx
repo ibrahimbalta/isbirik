@@ -103,9 +103,9 @@ export default function HomePage() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#57534E]">
-            <a href="#onizleme" className="hover:text-[#141413] transition">
-              Canlı Önizleme
-            </a>
+            <Link href="/demo" className="text-[#0F3D2E] font-semibold hover:underline">
+              Canlı Demo
+            </Link>
             <a href="#sektorler" className="hover:text-[#141413] transition">
               Sektörler
             </a>
@@ -172,11 +172,11 @@ export default function HomePage() {
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
-                  href="/onboarding"
+                  href="/demo"
                   className="inline-flex items-center gap-2 bg-white hover:bg-[#F3F1EC] text-[#141413] border hairline text-[13.5px] font-semibold px-5 py-3 rounded-lg transition"
                 >
                   <Sparkles className="w-4 h-4 text-[#C2592B]" />
-                  <span>Kurulum Sihirbazını Dene</span>
+                  <span>Canlı Demoyu Dene (Üyesiz)</span>
                 </Link>
               </div>
 
@@ -706,10 +706,10 @@ export default function HomePage() {
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                href="/onboarding"
+                href="/demo"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-white/25 text-[#FAF9F6] hover:bg-white/10 text-[13.5px] font-medium transition"
               >
-                <span>Önizlemeyi Dene</span>
+                <span>Canlı Demoyu İncele</span>
               </Link>
             </div>
           </div>
