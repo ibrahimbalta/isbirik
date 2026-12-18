@@ -2,34 +2,109 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
-import { WorkspaceBlueprint } from "@/core/sector-engine/blueprint.schema";
+import { ArrowDown, ArrowUp, GripVertical, Layers, Plus, Trash2 } from "lucide-react";
+import {
+  CustomFieldDef,
+  WorkspaceBlueprint,
+} from "@/core/sector-engine/blueprint.schema";
 import { SectorTemplateMeta } from "@/core/sector-engine/templates";
+
+type FieldTypeOption = CustomFieldDef["type"];
+
+const FIELD_TYPE_LABELS: Record<FieldTypeOption, string> = {
+  text: "Metin",
+  textarea: "Uzun Metin",
+  number: "Sayı",
+  currency: "Tutar (₺)",
+  date: "Tarih",
+  select: "Açılır Liste",
+  boolean: "Evet / Hayır",
+};
+
+function toSafeKey(raw: string, fallback: string): string {
+  const trMap: Record<string, string> = {
+    ç: "c",
+    ğ: "g",
+    ı: "i",
+    ö: "o",
+    ş: "s",
+    ü: "u",
+    Ç: "c",
+    Ğ: "g",
+    İ: "i",
+    I: "i",
+    Ö: "o",
+    Ş: "s",
+    Ü: "u",
+  };
+  const ascii = raw
+    .split("")
+    .map((ch) => trMap[ch] ?? ch)
+    .join("")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 32);
+  if (ascii.length >= 2) return ascii;
+  return fallback;
+}
+
+interface DraftEntityField {
+  id: string;
+  label: string;
+  type: FieldTypeOption;
+  optionsText: string;
+  required: boolean;
+}
 
 interface OnboardingWizardProps {
   templates: SectorTemplateMeta[];
   companyName?: string;
   isAuthenticated: boolean;
+  initialBlueprint?: WorkspaceBlueprint | null;
 }
 
 export function OnboardingWizard({
   templates,
   companyName,
   isAuthenticated,
+  initialBlueprint = null,
 }: OnboardingWizardProps) {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2>(initialBlueprint ? 2 : 1);
   const [selectedKey, setSelectedKey] = useState<string>(
-    templates[0]?.key ?? "furniture_manufacturing"
+    initialBlueprint?.sectorKey ?? templates[0]?.key ?? "furniture_manufacturing"
   );
   const [activeCategory, setActiveCategory] = useState<string>("Tümü");
   const [sectorSearch, setSectorSearch] = useState("");
   const [description, setDescription] = useState("");
-  const [blueprint, setBlueprint] = useState<WorkspaceBlueprint | null>(null);
-  const [source, setSource] = useState<"AI_GENERATED" | "TEMPLATE" | "MANUAL_EDIT">("TEMPLATE");
+  const [blueprint, setBlueprint] = useState<WorkspaceBlueprint | null>(
+    initialBlueprint
+  );
+  const [source, setSource] = useState<"AI_GENERATED" | "TEMPLATE" | "MANUAL_EDIT">(
+    initialBlueprint ? "MANUAL_EDIT" : "TEMPLATE"
+  );
   const [warnings, setWarnings] = useState<string[]>([]);
   const [newStageLabel, setNewStageLabel] = useState("");
+
+  // Work order custom field builder state
   const [newFieldLabel, setNewFieldLabel] = useState("");
+  const [newFieldType, setNewFieldType] = useState<FieldTypeOption>("text");
+  const [newFieldOptions, setNewFieldOptions] = useState("");
+  const [newFieldRequired, setNewFieldRequired] = useState(false);
+
+  // Custom ERP entity / tab builder state
+  const [showNewEntityForm, setShowNewEntityForm] = useState(false);
+  const [newEntityLabel, setNewEntityLabel] = useState("");
+  const [newEntitySingular, setNewEntitySingular] = useState("");
+  const [newEntityDesc, setNewEntityDesc] = useState("");
+  const [draftEntityFields, setDraftEntityFields] = useState<DraftEntityField[]>([
+    { id: "f1", label: "", type: "text", optionsText: "", required: false },
+  ]);
+  const [extraColByEntity, setExtraColByEntity] = useState<
+    Record<string, { label: string; type: FieldTypeOption; optionsText: string }>
+  >({});
+
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -76,13 +151,17 @@ export function OnboardingWizard({
 
   function handleAddStage() {
     if (!blueprint || !newStageLabel.trim()) return;
-    const key = newStageLabel
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "") || `stage_${blueprint.workflowStages.length + 1}`;
-    const safeKey = blueprint.workflowStages.some((s) => s.key === key)
-      ? `${key}_${blueprint.workflowStages.length + 1}`
-      : key;
+    if (blueprint.workflowStages.length >= 10) {
+      setError("En fazla 10 aşama ekleyebilirsiniz.");
+      return;
+    }
+    const baseKey = toSafeKey(
+      newStageLabel,
+      `asama_${blueprint.workflowStages.length + 1}`
+    );
+    const safeKey = blueprint.workflowStages.some((s) => s.key === baseKey)
+      ? `${baseKey}_${blueprint.workflowStages.length + 1}`
+      : baseKey;
 
     const stages = [
       ...blueprint.workflowStages,
@@ -129,30 +208,198 @@ export function OnboardingWizard({
 
   function handleAddCustomField() {
     if (!blueprint || !newFieldLabel.trim()) return;
-    const key = newFieldLabel
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "") || `field_${blueprint.customFields.work_orders.length + 1}`;
-    const safeKey = blueprint.customFields.work_orders.some((f) => f.key === key)
-      ? `${key}_${blueprint.customFields.work_orders.length + 1}`
-      : key;
+    setError(null);
+
+    const parsedOptions = newFieldOptions
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (newFieldType === "select" && parsedOptions.length === 0) {
+      setError("Açılır liste alanı için virgülle ayrılmış en az bir seçenek yazın.");
+      return;
+    }
+
+    const baseKey = toSafeKey(
+      newFieldLabel,
+      `alan_${blueprint.customFields.work_orders.length + 1}`
+    );
+    const safeKey = blueprint.customFields.work_orders.some((f) => f.key === baseKey)
+      ? `${baseKey}_${blueprint.customFields.work_orders.length + 1}`
+      : baseKey;
+
+    const newField: CustomFieldDef = {
+      key: safeKey,
+      label: newFieldLabel.trim(),
+      type: newFieldType,
+      required: newFieldRequired,
+      ...(newFieldType === "select" ? { options: parsedOptions } : {}),
+    };
 
     setBlueprint({
       ...blueprint,
       customFields: {
         ...blueprint.customFields,
-        work_orders: [
-          ...blueprint.customFields.work_orders,
-          {
-            key: safeKey,
-            label: newFieldLabel.trim(),
-            type: "text",
-            required: false,
-          },
-        ],
+        work_orders: [...blueprint.customFields.work_orders, newField],
       },
     });
     setNewFieldLabel("");
+    setNewFieldType("text");
+    setNewFieldOptions("");
+    setNewFieldRequired(false);
+    setSource("MANUAL_EDIT");
+  }
+
+  function handleRemoveCustomField(fieldKey: string) {
+    if (!blueprint) return;
+    setBlueprint({
+      ...blueprint,
+      customFields: {
+        ...blueprint.customFields,
+        work_orders: blueprint.customFields.work_orders.filter(
+          (f) => f.key !== fieldKey
+        ),
+      },
+    });
+    setSource("MANUAL_EDIT");
+  }
+
+  function handleCreateCustomEntity() {
+    if (!blueprint) return;
+    setError(null);
+    const label = newEntityLabel.trim();
+    if (label.length < 2) {
+      setError("Özel menü / tablo adı en az 2 karakter olmalıdır.");
+      return;
+    }
+
+    const validFields: CustomFieldDef[] = [];
+    const seenKeys = new Set<string>();
+    for (let i = 0; i < draftEntityFields.length; i++) {
+      const df = draftEntityFields[i];
+      const fLabel = df.label.trim();
+      if (!fLabel) continue;
+      const opts = df.optionsText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (df.type === "select" && opts.length === 0) {
+        setError(`"${fLabel}" açılır liste alanı için en az bir seçenek yazın.`);
+        return;
+      }
+      let fKey = toSafeKey(fLabel, `sutun_${i + 1}`);
+      if (seenKeys.has(fKey)) fKey = `${fKey}_${i + 1}`;
+      seenKeys.add(fKey);
+      validFields.push({
+        key: fKey,
+        label: fLabel,
+        type: df.type,
+        required: df.required,
+        ...(df.type === "select" ? { options: opts } : {}),
+      });
+    }
+
+    if (validFields.length === 0) {
+      setError("Özel menü için en az 1 sütun/alan adı girmelisiniz.");
+      return;
+    }
+
+    const existingEntities = blueprint.customEntities ?? [];
+    const baseEntityKey = toSafeKey(label, `modul_${existingEntities.length + 1}`);
+    const safeEntityKey = existingEntities.some((e) => e.key === baseEntityKey)
+      ? `${baseEntityKey}_${existingEntities.length + 1}`
+      : baseEntityKey;
+
+    setBlueprint({
+      ...blueprint,
+      customEntities: [
+        ...existingEntities,
+        {
+          key: safeEntityKey,
+          label,
+          singularLabel: newEntitySingular.trim() || label,
+          description: newEntityDesc.trim() || undefined,
+          fields: validFields,
+        },
+      ],
+    });
+    setNewEntityLabel("");
+    setNewEntitySingular("");
+    setNewEntityDesc("");
+    setDraftEntityFields([
+      { id: `${Date.now()}`, label: "", type: "text", optionsText: "", required: false },
+    ]);
+    setShowNewEntityForm(false);
+    setSource("MANUAL_EDIT");
+  }
+
+  function handleRemoveCustomEntity(entityKey: string) {
+    if (!blueprint) return;
+    setBlueprint({
+      ...blueprint,
+      customEntities: (blueprint.customEntities ?? []).filter(
+        (e) => e.key !== entityKey
+      ),
+    });
+    setSource("MANUAL_EDIT");
+  }
+
+  function handleAddFieldToEntity(entityKey: string) {
+    if (!blueprint) return;
+    const draft = extraColByEntity[entityKey];
+    if (!draft || !draft.label.trim()) return;
+    setError(null);
+    const opts = draft.optionsText
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (draft.type === "select" && opts.length === 0) {
+      setError("Açılır liste sütunu için virgülle ayrılmış seçenek girin.");
+      return;
+    }
+
+    setBlueprint({
+      ...blueprint,
+      customEntities: (blueprint.customEntities ?? []).map((ent) => {
+        if (ent.key !== entityKey) return ent;
+        const baseKey = toSafeKey(draft.label, `sutun_${ent.fields.length + 1}`);
+        const safeKey = ent.fields.some((f) => f.key === baseKey)
+          ? `${baseKey}_${ent.fields.length + 1}`
+          : baseKey;
+        return {
+          ...ent,
+          fields: [
+            ...ent.fields,
+            {
+              key: safeKey,
+              label: draft.label.trim(),
+              type: draft.type,
+              required: false,
+              ...(draft.type === "select" ? { options: opts } : {}),
+            },
+          ],
+        };
+      }),
+    });
+    setExtraColByEntity((prev) => ({
+      ...prev,
+      [entityKey]: { label: "", type: "text", optionsText: "" },
+    }));
+    setSource("MANUAL_EDIT");
+  }
+
+  function handleRemoveFieldFromEntity(entityKey: string, fieldKey: string) {
+    if (!blueprint) return;
+    setBlueprint({
+      ...blueprint,
+      customEntities: (blueprint.customEntities ?? []).map((ent) => {
+        if (ent.key !== entityKey || ent.fields.length <= 1) return ent;
+        return {
+          ...ent,
+          fields: ent.fields.filter((f) => f.key !== fieldKey),
+        };
+      }),
+    });
     setSource("MANUAL_EDIT");
   }
 
@@ -552,39 +799,403 @@ export function OnboardingWizard({
                 </div>
               </div>
 
-              <div className="rounded-xl border hairline bg-white p-5 space-y-3">
-                <div className="text-[13px] font-semibold text-[#141413]">
-                  Sektöre Özel İş Emri Alanları
+              <div className="rounded-xl border hairline bg-white p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[13px] font-semibold text-[#141413]">
+                      Sektöre Özel İş Emri Alanları ({blueprint.customFields.work_orders.length})
+                    </div>
+                    <p className="text-[11.5px] text-[#78716C]">
+                      Eklediğin her alan yeni iş formunda, Kanban kartında, hızlı aramada ve PDF çıktısında otomatik görünür.
+                    </p>
+                  </div>
                 </div>
+
                 <div className="flex flex-wrap gap-2">
                   {blueprint.customFields.work_orders.map((f) => (
                     <span
                       key={f.key}
-                      className="text-[12px] px-3 py-1 rounded-md bg-[#FAF9F6] border hairline text-[#141413]"
+                      className="inline-flex items-center gap-1.5 text-[12px] pl-3 pr-1.5 py-1 rounded-md bg-[#FAF9F6] border hairline text-[#141413]"
                     >
-                      {f.label}{" "}
-                      <span className="text-[10px] text-[#78716C]">
-                        ({f.type})
+                      <span className="font-medium">
+                        {f.label}
+                        {f.required && <span className="text-[#C2592B] ml-0.5">*</span>}
                       </span>
+                      <span className="text-[10.5px] text-[#78716C]">
+                        ({FIELD_TYPE_LABELS[f.type] ?? f.type})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCustomField(f.key)}
+                        title="Alanı kaldır (eski kayıtların verisi silinmez)"
+                        className="p-0.5 rounded text-[#A8A29E] hover:text-[#C2592B] hover:bg-white cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
                     </span>
                   ))}
+                  {blueprint.customFields.work_orders.length === 0 && (
+                    <span className="text-[12px] text-[#78716C]">
+                      Henüz özel alan eklenmemiş.
+                    </span>
+                  )}
                 </div>
 
-                <div className="flex gap-2 pt-1">
-                  <input
-                    type="text"
-                    value={newFieldLabel}
-                    onChange={(e) => setNewFieldLabel(e.target.value)}
-                    placeholder="Özel alan ekle (örn. Teslimat Katı / Garanti No)..."
-                    className="flex-1 rounded-md border hairline px-3 py-1.5 text-[12px] focus:outline-none focus:border-[#0F3D2E]"
-                  />
+                <div className="rounded-lg bg-[#FAF9F6] border hairline p-3.5 space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input
+                      type="text"
+                      value={newFieldLabel}
+                      onChange={(e) => setNewFieldLabel(e.target.value)}
+                      placeholder="Alan adı (örn. Teslimat Katı, Şase No, Ödeme Tipi)..."
+                      className="sm:col-span-6 rounded-md border hairline bg-white px-3 py-1.5 text-[12px] focus:outline-none focus:border-[#0F3D2E]"
+                    />
+                    <select
+                      value={newFieldType}
+                      onChange={(e) =>
+                        setNewFieldType(e.target.value as FieldTypeOption)
+                      }
+                      className="sm:col-span-3 rounded-md border hairline bg-white px-2.5 py-1.5 text-[12px]"
+                    >
+                      {Object.entries(FIELD_TYPE_LABELS).map(([k, lbl]) => (
+                        <option key={k} value={k}>
+                          {lbl}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleAddCustomField}
+                      className="sm:col-span-3 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md bg-[#0F3D2E] hover:bg-[#0B2E22] text-[#FAF9F6] text-[12px] font-medium cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Alan Ekle
+                    </button>
+                  </div>
+
+                  {newFieldType === "select" && (
+                    <input
+                      type="text"
+                      value={newFieldOptions}
+                      onChange={(e) => setNewFieldOptions(e.target.value)}
+                      placeholder="Seçenekleri virgülle ayırın (örn. Peşin, 30 Gün Vadeli, 60 Gün Vadeli)"
+                      className="w-full rounded-md border hairline bg-white px-3 py-1.5 text-[12px] focus:outline-none focus:border-[#0F3D2E]"
+                    />
+                  )}
+
+                  <label className="inline-flex items-center gap-2 text-[11.5px] text-[#57534E] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newFieldRequired}
+                      onChange={(e) => setNewFieldRequired(e.target.checked)}
+                    />
+                    Yeni iş eklerken bu alan zorunlu olsun
+                  </label>
+                </div>
+              </div>
+
+              {/* Custom ERP Entities / Tabs Builder */}
+              <div className="rounded-xl border hairline bg-white p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[13px] font-semibold text-[#141413] flex items-center gap-1.5">
+                      <Layers className="w-4 h-4 text-[#C2592B]" />
+                      Özel Menü / Tablo Oluşturucu ({(blueprint.customEntities ?? []).length})
+                    </div>
+                    <p className="text-[11.5px] text-[#78716C]">
+                      Sol menüye kendi işine özel yeni tablolar ekle (örn. Makinelerim, Kiralık Ekipmanlar, Garanti Kayıtları). Panelde &quot;Daha Fazla Menü → Sektöre Özel ERP&quot; altında görünür.
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={handleAddCustomField}
-                    className="px-3.5 py-1.5 rounded-md border hairline text-[12px] font-medium hover:bg-[#FAF9F6] cursor-pointer"
+                    onClick={() => setShowNewEntityForm((v) => !v)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-[#C2592B]/35 bg-[#C2592B]/8 hover:bg-[#C2592B]/15 text-[#C2592B] text-[12px] font-semibold cursor-pointer"
                   >
-                    + Alan Ekle
+                    <Plus className="w-3.5 h-3.5" />
+                    {showNewEntityForm ? "Formu Kapat" : "Yeni Özel Menü Ekle"}
                   </button>
+                </div>
+
+                {/* New Custom Entity Form */}
+                {showNewEntityForm && (
+                  <div className="rounded-xl border-2 border-[#C2592B]/25 bg-[#FAF9F6] p-4 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <input
+                        type="text"
+                        value={newEntityLabel}
+                        onChange={(e) => setNewEntityLabel(e.target.value)}
+                        placeholder="Menü Adı (örn. Makinelerim) *"
+                        className="rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px]"
+                      />
+                      <input
+                        type="text"
+                        value={newEntitySingular}
+                        onChange={(e) => setNewEntitySingular(e.target.value)}
+                        placeholder="Tekil Ad (örn. Makine)"
+                        className="rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px]"
+                      />
+                      <input
+                        type="text"
+                        value={newEntityDesc}
+                        onChange={(e) => setNewEntityDesc(e.target.value)}
+                        placeholder="Kısa açıklama (opsiyonel)"
+                        className="rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px]"
+                      />
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11.5px] font-semibold text-[#57534E]">
+                          Tablo Sütunları / Alanları
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraftEntityFields((prev) => [
+                              ...prev,
+                              {
+                                id: `${Date.now()}-${prev.length}`,
+                                label: "",
+                                type: "text",
+                                optionsText: "",
+                                required: false,
+                              },
+                            ])
+                          }
+                          className="text-[11.5px] text-[#0F3D2E] font-medium hover:underline cursor-pointer"
+                        >
+                          + Sütun Ekle
+                        </button>
+                      </div>
+
+                      {draftEntityFields.map((df) => (
+                        <div key={df.id} className="space-y-1.5">
+                          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <input
+                              type="text"
+                              value={df.label}
+                              onChange={(e) =>
+                                setDraftEntityFields((prev) =>
+                                  prev.map((row) =>
+                                    row.id === df.id
+                                      ? { ...row, label: e.target.value }
+                                      : row
+                                  )
+                                )
+                              }
+                              placeholder="Sütun adı (örn. Seri No, Alış Tarihi, Durum)"
+                              className="sm:col-span-6 rounded-md border hairline bg-white px-2.5 py-1.5 text-[12px]"
+                            />
+                            <select
+                              value={df.type}
+                              onChange={(e) =>
+                                setDraftEntityFields((prev) =>
+                                  prev.map((row) =>
+                                    row.id === df.id
+                                      ? { ...row, type: e.target.value as FieldTypeOption }
+                                      : row
+                                  )
+                                )
+                              }
+                              className="sm:col-span-3 rounded-md border hairline bg-white px-2 py-1.5 text-[12px]"
+                            >
+                              {Object.entries(FIELD_TYPE_LABELS).map(([k, lbl]) => (
+                                <option key={k} value={k}>
+                                  {lbl}
+                                </option>
+                              ))}
+                            </select>
+                            <label className="sm:col-span-2 inline-flex items-center gap-1 text-[11px] text-[#57534E]">
+                              <input
+                                type="checkbox"
+                                checked={df.required}
+                                onChange={(e) =>
+                                  setDraftEntityFields((prev) =>
+                                    prev.map((row) =>
+                                      row.id === df.id
+                                        ? { ...row, required: e.target.checked }
+                                        : row
+                                    )
+                                  )
+                                }
+                              />
+                              Zorunlu
+                            </label>
+                            <div className="sm:col-span-1 flex justify-end">
+                              {draftEntityFields.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDraftEntityFields((prev) =>
+                                      prev.filter((row) => row.id !== df.id)
+                                    )
+                                  }
+                                  className="p-1 text-[#A8A29E] hover:text-[#C2592B] cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          {df.type === "select" && (
+                            <input
+                              type="text"
+                              value={df.optionsText}
+                              onChange={(e) =>
+                                setDraftEntityFields((prev) =>
+                                  prev.map((row) =>
+                                    row.id === df.id
+                                      ? { ...row, optionsText: e.target.value }
+                                      : row
+                                  )
+                                )
+                              }
+                              placeholder="Seçenekler (virgülle ayırın: İyi, Bakım Gerekli, Arızalı)"
+                              className="w-full rounded-md border hairline bg-white px-2.5 py-1.5 text-[11.5px]"
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex justify-end pt-1">
+                      <button
+                        type="button"
+                        onClick={handleCreateCustomEntity}
+                        className="px-4 py-1.5 rounded-md bg-[#C2592B] hover:bg-[#A64820] text-white text-[12px] font-semibold cursor-pointer"
+                      >
+                        Menüyü Oluştur
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Existing Custom Entities List with Add/Remove Column */}
+                <div className="space-y-3">
+                  {(blueprint.customEntities ?? []).map((ent) => {
+                    const colDraft = extraColByEntity[ent.key] ?? {
+                      label: "",
+                      type: "text" as FieldTypeOption,
+                      optionsText: "",
+                    };
+                    return (
+                      <div
+                        key={ent.key}
+                        className="rounded-lg border hairline bg-[#FAF9F6]/70 p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-[13px] font-semibold text-[#141413]">
+                              {ent.label}{" "}
+                              <span className="text-[11px] font-normal text-[#78716C]">
+                                ({ent.fields.length} sütun)
+                              </span>
+                            </div>
+                            {ent.description && (
+                              <div className="text-[11px] text-[#78716C]">
+                                {ent.description}
+                              </div>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCustomEntity(ent.key)}
+                            className="text-[11px] text-[#78716C] hover:text-[#C2592B] cursor-pointer"
+                          >
+                            Menüyü Kaldır
+                          </button>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {ent.fields.map((f) => (
+                            <span
+                              key={f.key}
+                              className="inline-flex items-center gap-1 text-[11px] pl-2.5 pr-1 py-0.5 rounded bg-white border hairline text-[#141413]"
+                            >
+                              {f.label}{" "}
+                              <span className="text-[#78716C]">
+                                ({FIELD_TYPE_LABELS[f.type] ?? f.type})
+                              </span>
+                              {ent.fields.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleRemoveFieldFromEntity(ent.key, f.key)
+                                  }
+                                  className="p-0.5 text-[#A8A29E] hover:text-[#C2592B] cursor-pointer"
+                                >
+                                  <Trash2 className="w-2.5 h-2.5" />
+                                </button>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                          <input
+                            type="text"
+                            value={colDraft.label}
+                            onChange={(e) =>
+                              setExtraColByEntity((prev) => ({
+                                ...prev,
+                                [ent.key]: { ...colDraft, label: e.target.value },
+                              }))
+                            }
+                            placeholder="Bu tabloya yeni sütun ekle..."
+                            className="flex-1 rounded-md border hairline bg-white px-2.5 py-1 text-[11.5px]"
+                          />
+                          <select
+                            value={colDraft.type}
+                            onChange={(e) =>
+                              setExtraColByEntity((prev) => ({
+                                ...prev,
+                                [ent.key]: {
+                                  ...colDraft,
+                                  type: e.target.value as FieldTypeOption,
+                                },
+                              }))
+                            }
+                            className="rounded-md border hairline bg-white px-2 py-1 text-[11.5px]"
+                          >
+                            {Object.entries(FIELD_TYPE_LABELS).map(([k, lbl]) => (
+                              <option key={k} value={k}>
+                                {lbl}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => handleAddFieldToEntity(ent.key)}
+                            className="px-3 py-1 rounded-md border hairline bg-white hover:bg-[#EFECE6] text-[11.5px] font-medium cursor-pointer"
+                          >
+                            + Sütun
+                          </button>
+                        </div>
+                        {colDraft.type === "select" && (
+                          <input
+                            type="text"
+                            value={colDraft.optionsText}
+                            onChange={(e) =>
+                              setExtraColByEntity((prev) => ({
+                                ...prev,
+                                [ent.key]: {
+                                  ...colDraft,
+                                  optionsText: e.target.value,
+                                },
+                              }))
+                            }
+                            placeholder="Seçenekler (virgülle ayırın)"
+                            className="w-full rounded-md border hairline bg-white px-2.5 py-1 text-[11.5px]"
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                  {(blueprint.customEntities ?? []).length === 0 && (
+                    <div className="text-[12px] text-[#78716C] py-2">
+                      Henüz özel menü eklenmemiş. Üstteki &quot;+ Yeni Özel Menü Ekle&quot; butonuyla 15 saniyede oluşturabilirsiniz.
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -603,7 +1214,9 @@ export function OnboardingWizard({
               {saving
                 ? "Kaydediliyor..."
                 : isAuthenticated
-                  ? "Onayla ve Panelimi Kur"
+                  ? initialBlueprint
+                    ? "Değişiklikleri Kaydet ve Panele Dön"
+                    : "Onayla ve Panelimi Kur"
                   : "Hesap Oluştur ve Uygula"}
             </button>
           </div>

@@ -106,10 +106,10 @@ export const workspaceBlueprintSchema = z
     navigation: z.array(navigationItemSchema).min(3).max(10),
     workflowStages: z.array(workflowStageSchema).min(2).max(10),
     customFields: z.object({
-      work_orders: z.array(customFieldSchema).max(15).default([]),
-      customers: z.array(customFieldSchema).max(10).default([]),
+      work_orders: z.array(customFieldSchema).max(25).default([]),
+      customers: z.array(customFieldSchema).max(15).default([]),
     }),
-    customEntities: z.array(customEntitySchema).max(4).default([]),
+    customEntities: z.array(customEntitySchema).max(12).default([]),
     dashboardWidgets: z.array(dashboardWidgetSchema).min(2).max(6),
     inventoryMode: inventoryModeSchema,
   })
