@@ -27,6 +27,17 @@ export async function POST(request: Request) {
     assertPermission(session.role, "members:manage");
 
     const body = await request.json();
+    if (body?.role === "MANAGER" && session.role !== "OWNER") {
+      return NextResponse.json(
+        {
+          error: {
+            code: "FORBIDDEN",
+            message: "Yalnızca işletme sahibi (OWNER) yönetici rolü atayabilir.",
+          },
+        },
+        { status: 403 }
+      );
+    }
     const member = await addTenantMember(session.tenantId, session.userId, body);
     return NextResponse.json({ member }, { status: 201 });
   } catch (error) {

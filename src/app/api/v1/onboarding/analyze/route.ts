@@ -3,6 +3,10 @@ import { z } from "zod";
 import { getVerifiedTenantSession } from "@/core/auth/session";
 import { analyzeBusinessSector } from "@/core/ai/sector-analyzer";
 import { withTenantContext } from "@/core/db/tenant-context";
+import {
+  checkRateLimit,
+  rateLimitExceededResponse,
+} from "@/core/security/rate-limit";
 
 const analyzeRequestSchema = z.object({
   description: z.string().trim().max(1000).optional(),
@@ -12,6 +16,15 @@ const analyzeRequestSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rl = checkRateLimit(request, {
+      namespace: "onboarding:analyze",
+      limit: 15,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(rl.retryAfterSeconds);
+    }
+
     const session = await getVerifiedTenantSession();
     const body = await request.json();
     const parsed = analyzeRequestSchema.safeParse(body);

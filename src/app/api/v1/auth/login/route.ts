@@ -3,14 +3,31 @@ import { z } from "zod";
 import { prisma } from "@/core/db/prisma";
 import { verifyPassword } from "@/core/auth/password";
 import { setSessionCookie } from "@/core/auth/session";
+import {
+  checkRateLimit,
+  rateLimitExceededResponse,
+} from "@/core/security/rate-limit";
+
+// Valid bcrypt hash of a random string used to equalize timing when email is not found
+const DUMMY_BCRYPT_HASH =
+  "$2b$10$CwTycUXWue0Thq9StjUM0uJ8lQ2v0wY7F9x8v7a6b5c4d3e2f1g0h";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Geçerli bir e-posta adresi girin.").toLowerCase(),
-  password: z.string().min(1, "Şifre gereklidir."),
+  password: z.string().min(1, "Şifre gereklidir.").max(128),
 });
 
 export async function POST(request: Request) {
   try {
+    const rl = checkRateLimit(request, {
+      namespace: "auth:login",
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(rl.retryAfterSeconds);
+    }
+
     const body = await request.json();
     const parsed = loginSchema.safeParse(body);
 
@@ -39,6 +56,7 @@ export async function POST(request: Request) {
     });
 
     if (!user) {
+      await verifyPassword(password, DUMMY_BCRYPT_HASH).catch(() => false);
       return NextResponse.json(
         {
           error: {

@@ -220,12 +220,14 @@ export async function transitionWorkOrderStage(
   });
 }
 
+import { createSafeImageDataUrlSchema } from "@/core/security/validators";
+
 export const addPhotoSchema = z.object({
   label: z.string().trim().min(1).max(40).default("Fotoğraf"),
-  dataUrl: z
-    .string()
-    .startsWith("data:image/", "Geçerli bir görsel dosyası yükleyin.")
-    .max(600_000, "Görsel boyutu çok büyük (maks. 450 KB sıkıştırılmış)."),
+  dataUrl: createSafeImageDataUrlSchema(
+    600_000,
+    "Görsel boyutu çok büyük (maks. 450 KB sıkıştırılmış)."
+  ),
 });
 
 export async function addWorkOrderPhoto(

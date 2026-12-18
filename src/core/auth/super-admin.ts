@@ -1,9 +1,12 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { verifyPassword } from "./password";
+import { timingSafeEqualString } from "@/core/security/validators";
 
 export const ADMIN_SESSION_COOKIE_NAME = "isbirik_admin_session";
 const ADMIN_SESSION_DURATION_SECONDS = 60 * 60 * 12; // 12 hours
+const DUMMY_BCRYPT_HASH =
+  "$2b$10$CwTycUXWue0Thq9StjUM0uJ8lQ2v0wY7F9x8v7a6b5c4d3e2f1g0h";
 
 function getAdminSecret(): Uint8Array {
   const secret = process.env.SESSION_SECRET;
@@ -17,9 +20,7 @@ function getAdminSecret(): Uint8Array {
 }
 
 export function getConfiguredSuperAdminEmail(): string {
-  return (process.env.SUPER_ADMIN_EMAIL ?? "ibrahimbaltacioglu52@gmail.com")
-    .trim()
-    .toLowerCase();
+  return (process.env.SUPER_ADMIN_EMAIL ?? "").trim().toLowerCase();
 }
 
 export async function verifySuperAdminCredentials(
@@ -27,17 +28,19 @@ export async function verifySuperAdminCredentials(
   password: string
 ): Promise<boolean> {
   const expectedEmail = getConfiguredSuperAdminEmail();
-  const normalized = email.trim().toLowerCase();
-  if (!expectedEmail || normalized !== expectedEmail) {
-    return false;
-  }
-
   const hash = process.env.SUPER_ADMIN_PASSWORD_HASH;
-  if (!hash) {
+  if (!expectedEmail || !hash) {
     return false;
   }
 
-  return verifyPassword(password, hash);
+  const normalized = email.trim().toLowerCase();
+  const emailMatches = timingSafeEqualString(normalized, expectedEmail);
+  const passwordMatches = await verifyPassword(
+    password,
+    emailMatches ? hash : DUMMY_BCRYPT_HASH
+  ).catch(() => false);
+
+  return emailMatches && passwordMatches;
 }
 
 export async function setAdminSessionCookie(email: string): Promise<void> {
@@ -52,7 +55,7 @@ export async function setAdminSessionCookie(email: string): Promise<void> {
   cookieStore.set(ADMIN_SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "strict",
     path: "/",
     maxAge: ADMIN_SESSION_DURATION_SECONDS,
   });

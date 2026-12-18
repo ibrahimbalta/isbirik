@@ -4,14 +4,27 @@ import {
   setAdminSessionCookie,
   verifySuperAdminCredentials,
 } from "@/core/auth/super-admin";
+import {
+  checkRateLimit,
+  rateLimitExceededResponse,
+} from "@/core/security/rate-limit";
 
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1),
+  password: z.string().min(1).max(128),
 });
 
 export async function POST(request: Request) {
   try {
+    const rl = checkRateLimit(request, {
+      namespace: "admin:login",
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(rl.retryAfterSeconds);
+    }
+
     const body = await request.json();
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {

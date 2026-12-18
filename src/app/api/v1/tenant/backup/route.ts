@@ -94,13 +94,16 @@ export async function GET() {
     });
 
     const dateStamp = new Date().toISOString().slice(0, 10);
-    const filename = `isbirik-yedek-${session.tenantSlug}-${dateStamp}.json`;
+    const safeSlug = session.tenantSlug.replace(/[^a-zA-Z0-9_-]/g, "") || "isletme";
+    const filename = `isbirik-yedek-${safeSlug}-${dateStamp}.json`;
 
     return new NextResponse(JSON.stringify(backup, null, 2), {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Content-Disposition": `attachment; filename="${filename}"`,
+        "Cache-Control": "no-store, private",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {

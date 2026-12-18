@@ -23,6 +23,12 @@ export async function PATCH(
     }
 
     const { id } = await context.params;
+    if (!z.string().uuid().safeParse(id).success) {
+      return NextResponse.json(
+        { error: { code: "INVALID_ID", message: "Geçersiz işletme kimliği." } },
+        { status: 400 }
+      );
+    }
     const body = await request.json();
     const parsed = updateTenantSchema.safeParse(body);
     if (!parsed.success) {

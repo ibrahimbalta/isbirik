@@ -6,15 +6,14 @@ import { handleApiError, unauthorizedResponse } from "@/core/http/api-response";
 import { prisma } from "@/core/db/prisma";
 import { withTenantContext } from "@/core/db/tenant-context";
 import { writeAuditLog } from "@/core/auth/audit";
+import { createSafeImageDataUrlSchema } from "@/core/security/validators";
 
 const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   phone: z.string().trim().max(40).nullable().optional(),
   address: z.string().trim().max(300).nullable().optional(),
   iban: z.string().trim().max(60).nullable().optional(),
-  logoUrl: z
-    .string()
-    .max(350_000, "Logo dosyası çok büyük.")
+  logoUrl: createSafeImageDataUrlSchema(350_000, "Logo dosyası çok büyük.")
     .nullable()
     .optional(),
 });

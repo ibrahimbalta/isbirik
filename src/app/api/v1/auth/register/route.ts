@@ -1,9 +1,14 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/core/db/prisma";
 import { hashPassword } from "@/core/auth/password";
 import { setSessionCookie } from "@/core/auth/session";
 import { createTenantSlug } from "@/core/auth/slug";
+import {
+  checkRateLimit,
+  rateLimitExceededResponse,
+} from "@/core/security/rate-limit";
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, "Ad soyad en az 2 karakter olmalıdır.").max(100),
@@ -15,6 +20,15 @@ const registerSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rl = checkRateLimit(request, {
+      namespace: "auth:register",
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(rl.retryAfterSeconds);
+    }
+
     const body = await request.json();
     const parsed = registerSchema.safeParse(body);
 
@@ -48,7 +62,7 @@ export async function POST(request: Request) {
 
     const passwordHash = await hashPassword(password);
     const baseSlug = createTenantSlug(companyName);
-    const uniqueSuffix = Math.random().toString(36).slice(2, 6);
+    const uniqueSuffix = crypto.randomBytes(3).toString("hex");
     const slug = `${baseSlug}-${uniqueSuffix}`;
 
     const result = await prisma.$transaction(async (tx) => {

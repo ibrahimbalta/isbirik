@@ -9,13 +9,11 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [resetUrl, setResetUrl] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setMessage(null);
-    setResetUrl(null);
     setLoading(true);
     try {
       const res = await fetch("/api/v1/auth/forgot-password", {
@@ -29,12 +27,9 @@ export default function ForgotPasswordPage() {
         return;
       }
       setMessage(
-        json?.data?.message ??
-          "Şifre sıfırlama bağlantısı hazırlandı. Lütfen e-posta kutunuzu kontrol edin."
+        json?.message ??
+          "E-posta adresi sistemimizde kayıtlıysa şifre sıfırlama bağlantısı gönderildi."
       );
-      if (json?.data?.resetUrl) {
-        setResetUrl(json.data.resetUrl);
-      }
     } catch {
       setError("Sunucuya bağlanılamadı.");
     } finally {
@@ -68,18 +63,8 @@ export default function ForgotPasswordPage() {
           )}
 
           {message && (
-            <div className="p-3.5 rounded-md bg-[#0F3D2E]/8 border border-[#0F3D2E]/20 text-[12px] text-[#0F3D2E] space-y-2">
+            <div className="p-3.5 rounded-md bg-[#0F3D2E]/8 border border-[#0F3D2E]/20 text-[12px] text-[#0F3D2E]">
               <p>{message}</p>
-              {resetUrl && (
-                <div className="pt-1">
-                  <Link
-                    href={resetUrl}
-                    className="inline-flex items-center px-3 py-1.5 rounded-md bg-[#0F3D2E] text-[#FAF9F6] text-[12px] font-medium hover:bg-[#0B2E22]"
-                  >
-                    Şifremi Şimdi Sıfırla →
-                  </Link>
-                </div>
-              )}
             </div>
           )}
 
