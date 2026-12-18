@@ -28,7 +28,19 @@ export type PilotSectorKey =
   | "solar_energy_epc"
   | "landscaping_pool"
   | "dental_lab_prosthetics"
-  | "photography_production";
+  | "photography_production"
+  | "agricultural_machinery_service"
+  | "tire_alignment_service"
+  | "dry_cleaning_laundry"
+  | "veterinary_pet_clinic"
+  | "optical_eyewear_shop"
+  | "beauty_salon_clinic"
+  | "water_purifier_service"
+  | "ironwork_steel_roof"
+  | "roadside_towing_service"
+  | "moving_logistics_service"
+  | "event_catering_florist"
+  | "bakery_pastry_orders";
 
 export type SectorCategory =
   | "İmalat & Atölye"
@@ -1438,6 +1450,766 @@ const RAW_TEMPLATES: Record<PilotSectorKey, SectorTemplateMeta> = {
         { key: "monthly_collections", label: "Aylık Tahsilat", config: {} },
       ],
       inventoryMode: "technician_bag",
+    },
+  },
+
+  agricultural_machinery_service: {
+    key: "agricultural_machinery_service",
+    category: "Servis & Saha",
+    title: "Tarım Makineleri & Traktör Servisi",
+    shortDesc: "Traktör/biçerdöver bakım, tarla saha müdahalesi, çalışma saati ve parça",
+    samplePrompt:
+      "Traktör, biçerdöver ve tarım makineleri tamir, periyodik bakım, hidrolik ve yedek parça servisi veriyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "agricultural_machinery_service",
+      displayName: "Tarım Makineleri & Traktör Servisi",
+      businessModel: ["repair_service", "field_service"],
+      confidence: 0.97,
+      terminology: {
+        customer: "Çiftçi / İşletme",
+        workOrder: "Servis Kartı",
+        catalogItem: "Yedek Parça & Yağ",
+        quote: "Parça & İşçilik Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "inventory", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Çiftçiler", module: "customers" },
+        { key: "quotes", label: "Teklifler", module: "quotes" },
+        { key: "work_orders", label: "Bakım & Arıza", module: "work_orders" },
+        { key: "inventory", label: "Parça & Yağ Stoğu", module: "inventory" },
+        { key: "finance", label: "Kasa & Veresiye", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "intake", label: "Kabul / Tarla Çağrısı", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "diagnosis", label: "Arıza Tespiti", order: 2, isTerminal: false, triggersStockDeduction: false },
+        { key: "repairing", label: "Onarım & Parça Değişimi", order: 3, isTerminal: false, triggersStockDeduction: true },
+        { key: "field_test", label: "Test & Ayar", order: 4, isTerminal: false, triggersStockDeduction: false },
+        { key: "delivered", label: "Teslim Edildi", order: 5, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "machine_brand", label: "Traktör / Makine Marka-Model", type: "text", required: true, placeholder: "Örn. New Holland TD90D" },
+          { key: "plate_or_chassis", label: "Plaka / Şasi No", type: "text", required: false },
+          { key: "engine_hours", label: "Çalışma Saati", type: "number", required: false },
+          { key: "service_location", label: "Müdahale Yeri", type: "select", required: true, options: ["Atölyede", "Tarlada / Köyde Saha Servisi"] },
+        ],
+        customers: [],
+      },
+      customEntities: [
+        {
+          key: "tractors",
+          label: "Traktör & Makine Sicili",
+          singularLabel: "Traktör / Makine",
+          description: "Çiftçilerin traktör ve ekipman kayıtları, motor saati ve bakım geçmişi",
+          fields: [
+            { key: "brand_model", label: "Marka / Model", type: "text", required: true },
+            { key: "plate", label: "Plaka / Şasi", type: "text", required: false },
+            { key: "model_year", label: "Model Yılı", type: "number", required: false },
+          ],
+        },
+      ],
+      dashboardWidgets: [
+        { key: "stage_count", label: "Onarımdaki Makineler", config: { stageKey: "repairing" } },
+        { key: "low_stock_count", label: "Kritik Parça Stoğu", config: {} },
+        { key: "open_quotes_total", label: "Açık Teklifler", config: {} },
+        { key: "monthly_collections", label: "Aylık Tahsilat", config: {} },
+      ],
+      inventoryMode: "parts_consumption",
+    },
+  },
+
+  tire_alignment_service: {
+    key: "tire_alignment_service",
+    category: "Servis & Saha",
+    title: "Lastik, Rot Balans & Lastik Oteli",
+    shortDesc: "Lastik değişimi, rot-balans, jant düzeltme ve sezonluk lastik oteli raf takibi",
+    samplePrompt:
+      "Oto lastik satışı, rot balans ayarı ve müşterilerin yazlık/kışlık lastiklerini sakladığımız lastik oteli işletiyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "tire_alignment_service",
+      displayName: "Lastik, Rot Balans & Lastik Oteli",
+      businessModel: ["repair_service", "sales"],
+      confidence: 0.97,
+      terminology: {
+        customer: "Araç Sahibi",
+        workOrder: "Servis İşlemi",
+        catalogItem: "Lastik & Jant",
+        quote: "Lastik Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "inventory", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Müşteriler", module: "customers" },
+        { key: "quotes", label: "Teklifler", module: "quotes" },
+        { key: "work_orders", label: "Servis & Değişim", module: "work_orders" },
+        { key: "inventory", label: "Lastik Stoğu", module: "inventory" },
+        { key: "finance", label: "Kasa & Cari", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "arrived", label: "Araç Geldi", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "mounting", label: "Sökme / Takma / Balans", order: 2, isTerminal: false, triggersStockDeduction: true },
+        { key: "alignment", label: "Rot Ayarı & Kontrol", order: 3, isTerminal: false, triggersStockDeduction: false },
+        { key: "delivered", label: "Teslim Edildi", order: 4, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "plate_no", label: "Plaka", type: "text", required: true, placeholder: "34 XYZ 789" },
+          { key: "tire_size", label: "Lastik Ebadı", type: "text", required: true, placeholder: "Örn. 205/55 R16" },
+          { key: "service_type", label: "İşlem", type: "select", required: true, options: ["4 Lastik Değişim", "Sezonluk Otel Değişimi", "Rot & Balans", "Jant Düzeltme / Tamir"] },
+        ],
+        customers: [],
+      },
+      customEntities: [
+        {
+          key: "tire_hotel",
+          label: "Lastik Oteli (Raf Takibi)",
+          singularLabel: "Otel Kaydı",
+          description: "Müşterilerin emanet yazlık/kışlık lastikleri, raf numarası ve diş derinliği",
+          fields: [
+            { key: "plate", label: "Plaka", type: "text", required: true },
+            { key: "shelf_no", label: "Depo / Raf No", type: "text", required: true, placeholder: "Örn. B-14" },
+            { key: "season", label: "Depodaki Lastik", type: "select", required: true, options: ["Kışlık Takım", "Yazlık Takım", "4 Mevsim"] },
+            { key: "tread_mm", label: "Diş Derinliği (mm)", type: "number", required: false },
+          ],
+        },
+      ],
+      dashboardWidgets: [
+        { key: "stage_count", label: "İşlemdeki Araçlar", config: { stageKey: "mounting" } },
+        { key: "low_stock_count", label: "Kritik Lastik Stoğu", config: {} },
+        { key: "open_quotes_total", label: "Açık Teklifler", config: {} },
+        { key: "monthly_collections", label: "Aylık Ciro", config: {} },
+      ],
+      inventoryMode: "parts_consumption",
+    },
+  },
+
+  water_purifier_service: {
+    key: "water_purifier_service",
+    category: "Servis & Saha",
+    title: "Su Arıtma Satış & Filtre Servisi",
+    shortDesc: "Cihaz montajı, 6 aylık filtre değişim hatırlatması, TDS ölçümü ve saha ekibi",
+    samplePrompt:
+      "Ev ve işyerlerine su arıtma cihazı satışı, montajı ve 6 ayda bir filtre değişim servisi yapıyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "water_purifier_service",
+      displayName: "Su Arıtma & Filtre Bakım Servisi",
+      businessModel: ["sales", "field_service"],
+      confidence: 0.97,
+      terminology: {
+        customer: "Abone / Müşteri",
+        workOrder: "Montaj / Filtre Kaydı",
+        catalogItem: "Cihaz & Filtre",
+        quote: "Cihaz Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "inventory", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Müşteriler", module: "customers" },
+        { key: "quotes", label: "Teklifler", module: "quotes" },
+        { key: "work_orders", label: "Montaj & Filtre", module: "work_orders" },
+        { key: "inventory", label: "Cihaz & Filtre Stoğu", module: "inventory" },
+        { key: "finance", label: "Kasa & Taksit", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "scheduled", label: "Randevu Alındı", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "on_site", label: "Teknisyen Adreste", order: 2, isTerminal: false, triggersStockDeduction: true },
+        { key: "tds_checked", label: "TDS Ölçümü & Test", order: 3, isTerminal: false, triggersStockDeduction: false },
+        { key: "completed", label: "Tamamlandı", order: 4, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "job_type", label: "İşlem Türü", type: "select", required: true, options: ["6 Aylık Filtre Değişimi", "Yıllık Membran + Filtre", "Yeni Cihaz Montajı", "Arıza / Kaçak Servisi"] },
+          { key: "tds_value", label: "Çıkış Suyu TDS (ppm)", type: "number", required: false },
+          { key: "address", label: "Müşteri Adresi", type: "textarea", required: true },
+        ],
+        customers: [],
+      },
+      customEntities: [
+        {
+          key: "purifiers",
+          label: "Kurulu Arıtma Cihazları",
+          singularLabel: "Cihaz",
+          description: "Müşteri ev/işyerindeki cihaz modeli, filtre tipi ve son bakım tarihi",
+          fields: [
+            { key: "device_model", label: "Cihaz Modeli", type: "text", required: true },
+            { key: "filter_type", label: "Filtre Seti (Inline/Housing)", type: "text", required: false },
+            { key: "next_filter_date", label: "Sonraki Filtre Tarihi", type: "date", required: false },
+          ],
+        },
+      ],
+      dashboardWidgets: [
+        { key: "stage_count", label: "Planlı Randevular", config: { stageKey: "scheduled" } },
+        { key: "low_stock_count", label: "Kritik Filtre Stoğu", config: {} },
+        { key: "open_quotes_total", label: "Açık Teklifler", config: {} },
+        { key: "monthly_collections", label: "Aylık Tahsilat", config: {} },
+      ],
+      inventoryMode: "technician_bag",
+    },
+  },
+
+  ironwork_steel_roof: {
+    key: "ironwork_steel_roof",
+    category: "İmalat & Atölye",
+    title: "Demir Doğrama, Ferforje & Çelik Çatı",
+    shortDesc: "Bahçe kapısı, korkuluk, sundurma, çelik konstrüksiyon, profil/kg hesabı ve montaj",
+    samplePrompt:
+      "Demir doğrama, ferforje bahçe kapısı, merdiven korkuluğu ve çelik çatı/sundurma imalatı ve montajı yapıyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "ironwork_steel_roof",
+      displayName: "Demir Doğrama, Ferforje & Çelik Konstrüksiyon",
+      businessModel: ["custom_manufacturing", "installation"],
+      confidence: 0.97,
+      terminology: {
+        customer: "Müşteri",
+        workOrder: "İmalat İşi",
+        catalogItem: "Profil & Demir",
+        quote: "Keşif Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "inventory", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Müşteriler", module: "customers" },
+        { key: "quotes", label: "Keşif & Teklifler", module: "quotes" },
+        { key: "work_orders", label: "Atölye & Montaj", module: "work_orders" },
+        { key: "inventory", label: "Profil & Demir Stoğu", module: "inventory" },
+        { key: "finance", label: "Kasa & Hakediş", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "measured", label: "Keşif & Ölçü", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "welding", label: "Kesim & Kaynak", order: 2, isTerminal: false, triggersStockDeduction: true },
+        { key: "painting", label: "Antipas & Boya", order: 3, isTerminal: false, triggersStockDeduction: false },
+        { key: "site_mount", label: "Saha Montajı", order: 4, isTerminal: false, triggersStockDeduction: false },
+        { key: "completed", label: "Teslim Edildi", order: 5, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "work_kind", label: "İmalat Türü", type: "select", required: true, options: ["Bahçe / Garaj Kapısı", "Ferforje Korkuluk", "Çelik Çatı / Sundurma", "Demir Merdiven", "Pencere Korkuluğu"] },
+          { key: "estimated_kg", label: "Tahmini Ağırlık (kg)", type: "number", required: false },
+          { key: "dimensions", label: "Ölçü / Metraj", type: "text", required: true },
+          { key: "site_address", label: "Montaj Adresi", type: "textarea", required: false },
+        ],
+        customers: [],
+      },
+      dashboardWidgets: [
+        { key: "stage_count", label: "Kaynak / Atölyede", config: { stageKey: "welding" } },
+        { key: "stage_count", label: "Montaj Bekleyen", config: { stageKey: "site_mount" } },
+        { key: "low_stock_count", label: "Kritik Profil Stoğu", config: {} },
+        { key: "monthly_collections", label: "Aylık Tahsilat", config: {} },
+      ],
+      inventoryMode: "custom_material_list",
+    },
+  },
+
+  roadside_towing_service: {
+    key: "roadside_towing_service",
+    category: "Servis & Saha",
+    title: "Oto Kurtarma, Çekici & Yol Yardım",
+    shortDesc: "7/24 çekici sevki, alış/bırakış konumu, km hesabı, kasko/sigorta ve filo takibi",
+    samplePrompt:
+      "Oto kurtarma, çekici ve yol yardım hizmeti veriyoruz; araç plakası, km, kasko/sigorta ve çekici filosu takip ediyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "roadside_towing_service",
+      displayName: "Oto Kurtarma & Yol Yardım Yönetimi",
+      businessModel: ["field_service"],
+      confidence: 0.96,
+      terminology: {
+        customer: "Müşteri / Sigorta",
+        workOrder: "Çekici Görevi",
+        catalogItem: "Hizmet Tarifesi",
+        quote: "Taşıma Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Müşteriler & Kasko", module: "customers" },
+        { key: "quotes", label: "Fiyat Teklifleri", module: "quotes" },
+        { key: "work_orders", label: "Aktif Seferler", module: "work_orders" },
+        { key: "finance", label: "Kasa & Tahsilat", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "called", label: "Çağrı Alındı", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "en_route", label: "Çekici Yolda", order: 2, isTerminal: false, triggersStockDeduction: false },
+        { key: "loaded", label: "Araç Yüklendi", order: 3, isTerminal: false, triggersStockDeduction: false },
+        { key: "dropped", label: "Teslim Edildi", order: 4, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "vehicle_plate", label: "Çekilen Araç Plakası", type: "text", required: true },
+          { key: "pickup_loc", label: "Alış Konumu", type: "text", required: true },
+          { key: "dropoff_loc", label: "Bırakış / Servis Noktası", type: "text", required: true },
+          { key: "distance_km", label: "Mesafe (km)", type: "number", required: false },
+          { key: "billing_type", label: "Ödeme Tipi", type: "select", required: false, options: ["Müşteri Nakit/Kart", "Kasko / Asistans", "Anlaşmalı Servis Cari"] },
+        ],
+        customers: [],
+      },
+      customEntities: [
+        {
+          key: "tow_trucks",
+          label: "Çekici Filosu",
+          singularLabel: "Çekici Araç",
+          description: "Çekici araç plakaları, şoförler, muayene ve sigorta tarihleri",
+          fields: [
+            { key: "truck_plate", label: "Çekici Plakası", type: "text", required: true },
+            { key: "driver_name", label: "Şoför", type: "text", required: true },
+            { key: "truck_type", label: "Tip (Kayar Kasa/Ahtapot)", type: "text", required: false },
+          ],
+        },
+      ],
+      dashboardWidgets: [
+        { key: "stage_count", label: "Yoldaki Çekiciler", config: { stageKey: "en_route" } },
+        { key: "stage_count", label: "Taşınan Araçlar", config: { stageKey: "loaded" } },
+        { key: "open_quotes_total", label: "Açık Teklifler", config: {} },
+        { key: "monthly_collections", label: "Aylık Ciro", config: {} },
+      ],
+      inventoryMode: "technician_bag",
+    },
+  },
+
+  moving_logistics_service: {
+    key: "moving_logistics_service",
+    category: "Servis & Saha",
+    title: "Evden Eve Nakliyat & Lojistik",
+    shortDesc: "Taşıma rezervasyonu, çıkış/varış kat, asansörlü nakliye, araç ve ekip planlama",
+    samplePrompt:
+      "Şehir içi ve şehirler arası evden eve asansörlü nakliyat ve eşya depolama hizmeti veriyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "moving_logistics_service",
+      displayName: "Evden Eve Nakliyat & Taşımacılık",
+      businessModel: ["field_service"],
+      confidence: 0.96,
+      terminology: {
+        customer: "Müşteri",
+        workOrder: "Taşıma Emri",
+        catalogItem: "Ambalaj & Ekipman",
+        quote: "Nakliye Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Müşteriler", module: "customers" },
+        { key: "quotes", label: "Nakliye Teklifleri", module: "quotes" },
+        { key: "work_orders", label: "Taşıma Programı", module: "work_orders" },
+        { key: "finance", label: "Kapora & Tahsilat", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "booked", label: "Rezervasyon & Kapora", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "packing", label: "Paketleme & Yükleme", order: 2, isTerminal: false, triggersStockDeduction: false },
+        { key: "in_transit", label: "Yolda / Seferde", order: 3, isTerminal: false, triggersStockDeduction: false },
+        { key: "delivered", label: "Kurulum & Teslim", order: 4, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "home_size", label: "Ev / Yük Tipi", type: "select", required: true, options: ["1+1", "2+1", "3+1", "4+1 / Villa", "Ofis / Parça Eşya"] },
+          { key: "from_address", label: "Çıkış Adresi & Kat", type: "text", required: true },
+          { key: "to_address", label: "Varış Adresi & Kat", type: "text", required: true },
+          { key: "elevator_needed", label: "Dış Cephe Asansörü Gerekli mi?", type: "boolean", required: false },
+        ],
+        customers: [],
+      },
+      customEntities: [
+        {
+          key: "fleet_vehicles",
+          label: "Kamyon & Asansör Filosu",
+          singularLabel: "Araç",
+          description: "Nakliye kamyonları ve mobil asansör araçlarının takibi",
+          fields: [
+            { key: "plate", label: "Plaka", type: "text", required: true },
+            { key: "capacity", label: "Kasa Boyu / Kapasite", type: "text", required: false },
+            { key: "driver", label: "Sorumlu Şoför", type: "text", required: false },
+          ],
+        },
+      ],
+      dashboardWidgets: [
+        { key: "stage_count", label: "Planlı Taşımalar", config: { stageKey: "booked" } },
+        { key: "stage_count", label: "Seferdeki Araçlar", config: { stageKey: "in_transit" } },
+        { key: "open_quotes_total", label: "Açık Teklifler", config: {} },
+        { key: "monthly_collections", label: "Aylık Ciro", config: {} },
+      ],
+      inventoryMode: "technician_bag",
+    },
+  },
+
+  dry_cleaning_laundry: {
+    key: "dry_cleaning_laundry",
+    category: "Özel Hizmet & Sağlık",
+    title: "Kuru Temizleme, Ütü & Terzi",
+    shortDesc: "Askı/fiş no, parça adedi, leke işlemi, ütü/paketleme ve adrese teslim",
+    samplePrompt:
+      "Kuru temizleme, çamaşırhane, ütü ve terzi tadilat dükkanı işletiyoruz; parça adedi ve askı numarası takip ediyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "dry_cleaning_laundry",
+      displayName: "Kuru Temizleme & Terzi Yönetimi",
+      businessModel: ["repair_service"],
+      confidence: 0.96,
+      terminology: {
+        customer: "Müşteri",
+        workOrder: "Temizleme Fişi",
+        catalogItem: "Kimyasal & Askı",
+        quote: "Fiyat Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Müşteriler", module: "customers" },
+        { key: "quotes", label: "Kurumsal Teklifler", module: "quotes" },
+        { key: "work_orders", label: "Askı & Fişler", module: "work_orders" },
+        { key: "finance", label: "Günlük Kasa", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "received", label: "Teslim Alındı", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "cleaning", label: "Leke & Temizleme", order: 2, isTerminal: false, triggersStockDeduction: false },
+        { key: "ironing", label: "Ütü & Paketleme", order: 3, isTerminal: false, triggersStockDeduction: false },
+        { key: "ready", label: "Askıda Hazır", order: 4, isTerminal: false, triggersStockDeduction: false },
+        { key: "delivered", label: "Teslim Edildi", order: 5, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "hanger_no", label: "Askı / Raf No", type: "text", required: true, placeholder: "Örn. A-42" },
+          { key: "piece_count", label: "Parça Adedi", type: "number", required: true },
+          { key: "garment_notes", label: "Kıyafet & Leke Notu", type: "text", required: false, placeholder: "Örn. 1 Takım Elbise, 2 Gömlek" },
+        ],
+        customers: [],
+      },
+      dashboardWidgets: [
+        { key: "stage_count", label: "Temizlemedeki Fişler", config: { stageKey: "cleaning" } },
+        { key: "stage_count", label: "Askıda Hazır", config: { stageKey: "ready" } },
+        { key: "monthly_collections", label: "Aylık Ciro", config: {} },
+        { key: "open_quotes_total", label: "Açık Teklifler", config: {} },
+      ],
+      inventoryMode: "technician_bag",
+    },
+  },
+
+  veterinary_pet_clinic: {
+    key: "veterinary_pet_clinic",
+    category: "Özel Hizmet & Sağlık",
+    title: "Veteriner Kliniği & Pet Kuaför",
+    shortDesc: "Hasta/pet sicili, çip no, muayene/operasyon, aşı hatırlatma ve mama satışı",
+    samplePrompt:
+      "Veteriner kliniği ve pet kuaför işletiyoruz; kedi/köpek hasta kartı, aşı takvimi ve tedavi geçmişi takip ediyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "veterinary_pet_clinic",
+      displayName: "Veteriner Kliniği & Pet Takip",
+      businessModel: ["repair_service", "sales"],
+      confidence: 0.97,
+      terminology: {
+        customer: "Hasta Sahibi",
+        workOrder: "Muayene / İşlem",
+        catalogItem: "İlaç, Aşı & Mama",
+        quote: "Tedavi Planı",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "inventory", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Hasta Sahipleri", module: "customers" },
+        { key: "quotes", label: "Tedavi Planları", module: "quotes" },
+        { key: "work_orders", label: "Muayene & Aşı", module: "work_orders" },
+        { key: "inventory", label: "Aşı, İlaç & Mama", module: "inventory" },
+        { key: "finance", label: "Kasa & Cari", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "appointment", label: "Randevu / Kabul", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "exam", label: "Muayene / Tedavi", order: 2, isTerminal: false, triggersStockDeduction: true },
+        { key: "observation", label: "Müşahede / Kontrol", order: 3, isTerminal: false, triggersStockDeduction: false },
+        { key: "discharged", label: "Taburcu / Tamamlandı", order: 4, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "pet_name", label: "Hasta (Pet) Adı", type: "text", required: true },
+          { key: "visit_type", label: "İşlem Türü", type: "select", required: true, options: ["Aşı Uygulaması", "Genel Muayene", "Operasyon / Kısırlaştırma", "Pet Kuaför / Traş", "Tahlil / Röntgen"] },
+          { key: "weight_kg", label: "Kilo (kg)", type: "number", required: false },
+        ],
+        customers: [],
+      },
+      customEntities: [
+        {
+          key: "pets",
+          label: "Hasta (Pet) Kartları",
+          singularLabel: "Hasta / Pet",
+          description: "Kedi, köpek ve diğer hastaların tür, ırk, mikroçip no ve aşı sicili",
+          fields: [
+            { key: "species", label: "Tür", type: "select", required: true, options: ["Kedi", "Köpek", "Kuş", "Büyükbaş / Küçükbaş", "Diğer"] },
+            { key: "breed", label: "Irk", type: "text", required: false },
+            { key: "chip_no", label: "Mikroçip No", type: "text", required: false },
+          ],
+        },
+      ],
+      dashboardWidgets: [
+        { key: "stage_count", label: "Bugünkü Randevular", config: { stageKey: "appointment" } },
+        { key: "stage_count", label: "Müşahededekiler", config: { stageKey: "observation" } },
+        { key: "low_stock_count", label: "Kritik Aşı / İlaç", config: {} },
+        { key: "monthly_collections", label: "Aylık Ciro", config: {} },
+      ],
+      inventoryMode: "parts_consumption",
+    },
+  },
+
+  optical_eyewear_shop: {
+    key: "optical_eyewear_shop",
+    category: "Özel Hizmet & Sağlık",
+    title: "Optik & Gözlükçü",
+    shortDesc: "Göz reçetesi (SPH/CYL/AX), cam siparişi, çerçeve montajı ve teslim bildirimi",
+    samplePrompt:
+      "Optik mağazası işletiyoruz; müşteri göz reçetelerini, cam siparişlerini ve çerçeve montaj teslimatlarını takip ediyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "optical_eyewear_shop",
+      displayName: "Optik & Gözlük Mağazası Yönetimi",
+      businessModel: ["sales", "custom_manufacturing"],
+      confidence: 0.96,
+      terminology: {
+        customer: "Müşteri",
+        workOrder: "Gözlük Siparişi",
+        catalogItem: "Çerçeve & Cam",
+        quote: "Fiyat Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "inventory", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Müşteriler", module: "customers" },
+        { key: "quotes", label: "Teklifler", module: "quotes" },
+        { key: "work_orders", label: "Cam & Montaj", module: "work_orders" },
+        { key: "inventory", label: "Çerçeve & Lens", module: "inventory" },
+        { key: "finance", label: "Kasa & Tahsilat", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "rx_taken", label: "Reçete & Çerçeve Seçildi", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "lens_ordered", label: "Cam Sipariş Edildi", order: 2, isTerminal: false, triggersStockDeduction: true },
+        { key: "mounting", label: "Kesim & Montajda", order: 3, isTerminal: false, triggersStockDeduction: false },
+        { key: "ready", label: "Teslime Hazır", order: 4, isTerminal: false, triggersStockDeduction: false },
+        { key: "delivered", label: "Teslim Edildi", order: 5, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "lens_type", label: "Cam Tipi", type: "select", required: true, options: ["Uzak", "Yakın", "Progresif", "Mavi Işık Filtreli", "Güneş / Numaralı", "Kontakt Lens"] },
+          { key: "right_eye", label: "Sağ Göz (SPH / CYL / AX)", type: "text", required: false, placeholder: "Örn. -1.50 / -0.50 / 90" },
+          { key: "left_eye", label: "Sol Göz (SPH / CYL / AX)", type: "text", required: false },
+          { key: "frame_code", label: "Çerçeve Kodu", type: "text", required: false },
+        ],
+        customers: [],
+      },
+      customEntities: [
+        {
+          key: "prescriptions",
+          label: "Müşteri Reçete Arşivi",
+          singularLabel: "Reçete",
+          description: "Müşterilerin geçmiş göz numaraları ve odak (PD) ölçümleri",
+          fields: [
+            { key: "right_rx", label: "Sağ Göz", type: "text", required: true },
+            { key: "left_rx", label: "Sol Göz", type: "text", required: true },
+            { key: "pd_mm", label: "PD (Odak mm)", type: "text", required: false },
+          ],
+        },
+      ],
+      dashboardWidgets: [
+        { key: "stage_count", label: "Cam Bekleyenler", config: { stageKey: "lens_ordered" } },
+        { key: "stage_count", label: "Teslime Hazır", config: { stageKey: "ready" } },
+        { key: "low_stock_count", label: "Kritik Çerçeve/Lens", config: {} },
+        { key: "monthly_collections", label: "Aylık Ciro", config: {} },
+      ],
+      inventoryMode: "parts_consumption",
+    },
+  },
+
+  beauty_salon_clinic: {
+    key: "beauty_salon_clinic",
+    category: "Özel Hizmet & Sağlık",
+    title: "Güzellik Merkezi, Estetik & Kuaför",
+    shortDesc: "Seans paketi takibi, lazer/cilt bakımı randevusu, uzman atama ve kasa",
+    samplePrompt:
+      "Güzellik merkezi işletiyoruz; lazer epilasyon, cilt bakımı paket seanslarını, müşteri randevularını ve tahsilatları takip ediyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "beauty_salon_clinic",
+      displayName: "Güzellik Merkezi & Seans Yönetimi",
+      businessModel: ["sales", "field_service"],
+      confidence: 0.96,
+      terminology: {
+        customer: "Danışan / Müşteri",
+        workOrder: "Seans / Randevu",
+        catalogItem: "Kozmetik & Ürün",
+        quote: "Paket Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "inventory", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Danışanlar", module: "customers" },
+        { key: "quotes", label: "Paket Teklifleri", module: "quotes" },
+        { key: "work_orders", label: "Randevu & Seanslar", module: "work_orders" },
+        { key: "inventory", label: "Ürün Stoğu", module: "inventory" },
+        { key: "finance", label: "Kasa & Taksit", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "booked", label: "Randevu Planlandı", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "in_session", label: "İşlemde / Odada", order: 2, isTerminal: false, triggersStockDeduction: false },
+        { key: "completed", label: "Seans Tamamlandı", order: 3, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "treatment", label: "Uygulama", type: "select", required: true, options: ["Lazer Epilasyon", "Cilt Bakımı", "Bölgesel İncelme", "Kalıcı Makyaj", "Protez Tırnak / Saç"] },
+          { key: "session_no", label: "Kaçıncı Seans?", type: "text", required: false, placeholder: "Örn. 3 / 8" },
+          { key: "specialist", label: "Uzman", type: "text", required: false },
+        ],
+        customers: [],
+      },
+      customEntities: [
+        {
+          key: "sessions",
+          label: "Seans Paketleri",
+          singularLabel: "Paket",
+          description: "Satılan 6-8-10 seanslık bakım paketleri ve kalan seans takibi",
+          fields: [
+            { key: "package_name", label: "Paket Adı", type: "text", required: true },
+            { key: "total_sessions", label: "Toplam Seans", type: "number", required: true },
+            { key: "remaining_sessions", label: "Kalan Seans", type: "number", required: true },
+          ],
+        },
+      ],
+      dashboardWidgets: [
+        { key: "stage_count", label: "Planlı Randevular", config: { stageKey: "booked" } },
+        { key: "stage_count", label: "Tamamlanan Seanslar", config: { stageKey: "completed" } },
+        { key: "open_quotes_total", label: "Açık Paketler", config: {} },
+        { key: "monthly_collections", label: "Aylık Ciro", config: {} },
+      ],
+      inventoryMode: "parts_consumption",
+    },
+  },
+
+  event_catering_florist: {
+    key: "event_catering_florist",
+    category: "Özel Hizmet & Sağlık",
+    title: "Organizasyon, Düğün & Çiçekçilik",
+    shortDesc: "Düğün/nişan konsepti, kişi sayısı, mekan kurulumu, kiralık ekipman geri alımı",
+    samplePrompt:
+      "Düğün, nişan, söz ve açılış organizasyonu ile çiçek dekorasyonu yapıyoruz; mekan kurulumu ve ekipman takibi yapıyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "event_catering_florist",
+      displayName: "Organizasyon & Etkinlik Yönetimi",
+      businessModel: ["sales", "installation"],
+      confidence: 0.96,
+      terminology: {
+        customer: "Müşteri",
+        workOrder: "Organizasyon",
+        catalogItem: "Dekor & Çiçek",
+        quote: "Konsept Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "inventory", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Müşteriler", module: "customers" },
+        { key: "quotes", label: "Konsept Teklifleri", module: "quotes" },
+        { key: "work_orders", label: "Etkinlik Takibi", module: "work_orders" },
+        { key: "inventory", label: "Dekor & Ekipman", module: "inventory" },
+        { key: "finance", label: "Kapora & Kasa", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "booked", label: "Rezervasyon & Kapora", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "prep", label: "Çiçek & Malzeme Hazırlık", order: 2, isTerminal: false, triggersStockDeduction: true },
+        { key: "setup", label: "Mekan Kurulumu", order: 3, isTerminal: false, triggersStockDeduction: false },
+        { key: "teardown", label: "Ekipman Geri Alım & Bitiş", order: 4, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "event_type", label: "Etkinlik Türü", type: "select", required: true, options: ["Söz / Nişan", "Düğün / Kına", "Doğum Günü", "Mağaza Açılışı", "Kurumsal Davet"] },
+          { key: "guest_count", label: "Kişi Sayısı", type: "number", required: false },
+          { key: "venue", label: "Mekan / Adres", type: "text", required: true },
+        ],
+        customers: [],
+      },
+      customEntities: [
+        {
+          key: "venues_equipment",
+          label: "Kiralık Ekipman & Konseptler",
+          singularLabel: "Ekipman / Konsept",
+          description: "Tag, masa-sandalye, ışık ve süsleme setlerinin durumu",
+          fields: [
+            { key: "set_name", label: "Set / Ekipman Adı", type: "text", required: true },
+            { key: "qty", label: "Adet", type: "number", required: false },
+          ],
+        },
+      ],
+      dashboardWidgets: [
+        { key: "stage_count", label: "Yaklaşan Etkinlikler", config: { stageKey: "booked" } },
+        { key: "stage_count", label: "Kurulum Aşamasında", config: { stageKey: "setup" } },
+        { key: "open_quotes_total", label: "Açık Teklifler", config: {} },
+        { key: "monthly_collections", label: "Aylık Ciro", config: {} },
+      ],
+      inventoryMode: "custom_material_list",
+    },
+  },
+
+  bakery_pastry_orders: {
+    key: "bakery_pastry_orders",
+    category: "İmalat & Atölye",
+    title: "Pastane, Fırın & Toplu Sipariş",
+    shortDesc: "Özel tasarım pasta, tepsi baklava, toptan/bayi siparişi ve teslim saati takibi",
+    samplePrompt:
+      "Butik pastane ve tatlı imalathanesi işletiyoruz; özel gün pastaları, tepsi siparişleri ve kafelere toptan sevkiyat yapıyoruz.",
+    blueprint: {
+      schemaVersion: "1.0",
+      sectorKey: "bakery_pastry_orders",
+      displayName: "Pastane, Tatlı & Toplu Sipariş Yönetimi",
+      businessModel: ["custom_manufacturing", "wholesale_dealer"],
+      confidence: 0.96,
+      terminology: {
+        customer: "Müşteri / Kafe",
+        workOrder: "Üretim Siparişi",
+        catalogItem: "Hammadde & Kutu",
+        quote: "Toplu Sipariş Teklifi",
+      },
+      enabledModules: ["customers", "quotes", "work_orders", "inventory", "finance", "tracking_link"],
+      navigation: [
+        { key: "dashboard", label: "Özet Panel", module: "core" },
+        { key: "customers", label: "Müşteriler & Kafeler", module: "customers" },
+        { key: "quotes", label: "Toplu Teklifler", module: "quotes" },
+        { key: "work_orders", label: "İmalat & Teslim", module: "work_orders" },
+        { key: "inventory", label: "Hammadde Stoğu", module: "inventory" },
+        { key: "finance", label: "Günlük Kasa & Cari", module: "finance" },
+      ],
+      workflowStages: [
+        { key: "ordered", label: "Sipariş Alındı", order: 1, isTerminal: false, triggersStockDeduction: false },
+        { key: "baking", label: "İmalatta / Fırında", order: 2, isTerminal: false, triggersStockDeduction: true },
+        { key: "decorating", label: "Süsleme & Paketleme", order: 3, isTerminal: false, triggersStockDeduction: false },
+        { key: "delivered", label: "Teslim Edildi", order: 4, isTerminal: true, triggersStockDeduction: false },
+      ],
+      customFields: {
+        work_orders: [
+          { key: "product_kind", label: "Ürün Türü", type: "select", required: true, options: ["Özel Tasarım Pasta", "Tepsi Baklava / Börek", "Toptan Kafe Sevkiyatı", "Kurabiye / İkramlık"] },
+          { key: "serving_size", label: "Kişi Sayısı / Tepsi Adedi", type: "text", required: true },
+          { key: "cake_note", label: "Üzerine Yazılacak Yazı / İçerik", type: "text", required: false },
+          { key: "delivery_time", label: "Teslim Saati", type: "text", required: false, placeholder: "Örn. 14:30" },
+        ],
+        customers: [],
+      },
+      customEntities: [
+        {
+          key: "recipe_cards",
+          label: "Ürün Reçete Kartları",
+          singularLabel: "Reçete",
+          description: "Standart pasta, tatlı ve toptan ürünlerin gramaj ve maliyet kartları",
+          fields: [
+            { key: "portion_cost", label: "Birim Maliyet (₺)", type: "currency", required: false },
+            { key: "allergens", label: "Alerjen Notu", type: "text", required: false },
+          ],
+        },
+      ],
+      dashboardWidgets: [
+        { key: "stage_count", label: "Bekleyen Siparişler", config: { stageKey: "ordered" } },
+        { key: "stage_count", label: "İmalattakiler", config: { stageKey: "baking" } },
+        { key: "low_stock_count", label: "Kritik Hammadde", config: {} },
+        { key: "monthly_collections", label: "Aylık Ciro", config: {} },
+      ],
+      inventoryMode: "recipe_bom",
     },
   },
 };

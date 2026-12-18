@@ -121,6 +121,54 @@ const KEYWORD_RULES: { key: PilotSectorKey; words: string[] }[] = [
     words: ["fotoğraf", "fotograf", "prodüksiyon", "video çekim", "düğün çekim", "stüdyo", "albüm", "drone"],
   },
   {
+    key: "agricultural_machinery_service",
+    words: ["traktör", "traktor", "biçerdöver", "tarım makinesi", "tarim", "pulluk", "hidrolik", "çiftçi"],
+  },
+  {
+    key: "tire_alignment_service",
+    words: ["lastik", "rot balans", "jant", "lastik oteli", "kışlık lastik", "yazlık lastik"],
+  },
+  {
+    key: "water_purifier_service",
+    words: ["su arıtma", "su aritma", "filtre değişim", "membran", "tds", "arıtma cihazı"],
+  },
+  {
+    key: "ironwork_steel_roof",
+    words: ["demir doğrama", "demir dograma", "ferforje", "çelik çatı", "sundurma", "bahçe kapısı", "çelik konstrüksiyon"],
+  },
+  {
+    key: "roadside_towing_service",
+    words: ["oto kurtarma", "çekici", "cekici", "yol yardım", "yol yardim", "kurtarıcı"],
+  },
+  {
+    key: "moving_logistics_service",
+    words: ["nakliyat", "evden eve", "taşımacılık", "asansörlü taşıma", "eşya depolama", "nakliye"],
+  },
+  {
+    key: "dry_cleaning_laundry",
+    words: ["kuru temizleme", "ütü", "utu", "çamaşırhane", "askı", "leke çıkarma"],
+  },
+  {
+    key: "veterinary_pet_clinic",
+    words: ["veteriner", "pet kuaför", "kedi", "köpek", "aşı takvimi", "mikroçip", "hayvan kliniği"],
+  },
+  {
+    key: "optical_eyewear_shop",
+    words: ["optik", "gözlük", "gozluk", "lens", "çerçeve", "göz reçetesi", "progresif"],
+  },
+  {
+    key: "beauty_salon_clinic",
+    words: ["güzellik merkezi", "lazer epilasyon", "cilt bakımı", "estetik", "protez tırnak", "kuaför", "seans"],
+  },
+  {
+    key: "event_catering_florist",
+    words: ["organizasyon", "düğün organizasyon", "nişan", "çiçekçi", "cicekci", "süsleme", "davet"],
+  },
+  {
+    key: "bakery_pastry_orders",
+    words: ["pastane", "pasta", "baklava", "fırın", "firin", "börek", "tatlı", "butik pasta"],
+  },
+  {
     key: "furniture_manufacturing",
     words: ["mobilya", "marangoz", "mutfak", "dolap", "gardırop", "gardirop", "mdf", "ahşap", "ahsap", "kesim", "bantlama"],
   },
