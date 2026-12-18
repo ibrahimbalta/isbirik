@@ -1,13 +1,92 @@
-const DEFAULT_SUPER_ADMIN_EMAILS = ["yapimarketim74@gmail.com"];
+import { SignJWT, jwtVerify } from "jose";
+import { cookies } from "next/headers";
+import { verifyPassword } from "./password";
 
-export function isSuperAdminEmail(email: string | null | undefined): boolean {
-  if (!email) return false;
+export const ADMIN_SESSION_COOKIE_NAME = "isbirik_admin_session";
+const ADMIN_SESSION_DURATION_SECONDS = 60 * 60 * 12; // 12 hours
+
+function getAdminSecret(): Uint8Array {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < 16) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("SESSION_SECRET must be configured in production.");
+    }
+    return new TextEncoder().encode("dev-only-insecure-session-secret-change-me");
+  }
+  return new TextEncoder().encode(`admin::${secret}`);
+}
+
+export function getConfiguredSuperAdminEmail(): string {
+  return (process.env.SUPER_ADMIN_EMAIL ?? "ibrahimbaltacioglu52@gmail.com")
+    .trim()
+    .toLowerCase();
+}
+
+export async function verifySuperAdminCredentials(
+  email: string,
+  password: string
+): Promise<boolean> {
+  const expectedEmail = getConfiguredSuperAdminEmail();
   const normalized = email.trim().toLowerCase();
-  const envList = (process.env.SUPER_ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
+  if (!expectedEmail || normalized !== expectedEmail) {
+    return false;
+  }
 
-  const allowed = envList.length > 0 ? envList : DEFAULT_SUPER_ADMIN_EMAILS;
-  return allowed.includes(normalized);
+  const hash = process.env.SUPER_ADMIN_PASSWORD_HASH;
+  if (!hash) {
+    return false;
+  }
+
+  return verifyPassword(password, hash);
+}
+
+export async function setAdminSessionCookie(email: string): Promise<void> {
+  const token = await new SignJWT({ role: "SUPER_ADMIN" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(email.trim().toLowerCase())
+    .setIssuedAt()
+    .setExpirationTime(`${ADMIN_SESSION_DURATION_SECONDS}s`)
+    .sign(getAdminSecret());
+
+  const cookieStore = await cookies();
+  cookieStore.set(ADMIN_SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: ADMIN_SESSION_DURATION_SECONDS,
+  });
+}
+
+export async function clearAdminSessionCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(ADMIN_SESSION_COOKIE_NAME);
+}
+
+export interface VerifiedAdminSession {
+  email: string;
+  role: "SUPER_ADMIN";
+}
+
+export async function getVerifiedAdminSession(): Promise<VerifiedAdminSession | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_SESSION_COOKIE_NAME)?.value;
+  if (!token) return null;
+
+  try {
+    const { payload } = await jwtVerify(token, getAdminSecret());
+    if (
+      payload.role !== "SUPER_ADMIN" ||
+      typeof payload.sub !== "string" ||
+      payload.sub.toLowerCase() !== getConfiguredSuperAdminEmail()
+    ) {
+      return null;
+    }
+    return {
+      email: payload.sub,
+      role: "SUPER_ADMIN",
+    };
+  } catch {
+    return null;
+  }
 }

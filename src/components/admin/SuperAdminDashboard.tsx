@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
-import { Building2, Users, ClipboardList, ShieldCheck, ArrowLeft, CalendarPlus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Building2, Users, ClipboardList, ShieldCheck, LogOut, CalendarPlus } from "lucide-react";
 import { IsbirikLogo } from "@/components/brand/IsbirikLogo";
 
 export interface AdminTenantRow {
@@ -42,10 +42,17 @@ export function SuperAdminDashboard({
   sectorCounts,
   adminEmail,
 }: Props) {
+  const router = useRouter();
   const [tenants, setTenants] = useState<AdminTenantRow[]>(initialTenants);
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  async function handleAdminLogout() {
+    await fetch("/api/v1/admin/auth/logout", { method: "POST" });
+    router.push("/admin/giris");
+    router.refresh();
+  }
 
   async function updateTenant(
     id: string,
@@ -99,11 +106,9 @@ export function SuperAdminDashboard({
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#141413]">
-      <header className="h-14 border-b hairline bg-white px-5 md:px-8 flex items-center justify-between">
+      <header className="h-16 border-b hairline bg-white px-5 md:px-8 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Link href="/app">
-            <IsbirikLogo variant="light" />
-          </Link>
+          <IsbirikLogo variant="light" />
           <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider px-2.5 py-1 rounded bg-[#0F3D2E]/10 text-[#0F3D2E]">
             <ShieldCheck className="w-3.5 h-3.5" />
             Platform Yönetimi
@@ -111,13 +116,14 @@ export function SuperAdminDashboard({
         </div>
         <div className="flex items-center gap-3">
           <span className="hidden sm:inline text-[12px] text-[#78716C]">{adminEmail}</span>
-          <Link
-            href="/app"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border hairline text-[12px] font-medium hover:bg-[#FAF9F6]"
+          <button
+            type="button"
+            onClick={handleAdminLogout}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#C2592B]/30 text-[#C2592B] text-[12px] font-medium hover:bg-[#C2592B]/10 cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Panele Dön
-          </Link>
+            <LogOut className="w-3.5 h-3.5" />
+            Çıkış Yap
+          </button>
         </div>
       </header>
 

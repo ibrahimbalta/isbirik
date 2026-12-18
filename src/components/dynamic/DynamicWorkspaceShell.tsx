@@ -19,7 +19,6 @@ import {
   Plus,
   Search,
   Settings,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -104,7 +103,6 @@ interface DynamicWorkspaceShellProps {
   userFullName: string;
   userRole: string;
   canManageTeam: boolean;
-  isSuperAdmin: boolean;
   configVersion: number;
   blueprint: WorkspaceBlueprint;
   initialCustomers: WorkspaceCustomer[];
@@ -142,7 +140,6 @@ export function DynamicWorkspaceShell({
   userFullName,
   userRole,
   canManageTeam,
-  isSuperAdmin,
   configVersion,
   blueprint,
   initialCustomers,
@@ -624,15 +621,6 @@ export function DynamicWorkspaceShell({
           </div>
 
           <div className="flex items-center gap-2.5 text-[12px]">
-            {isSuperAdmin && (
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0F3D2E]/10 text-[#0F3D2E] font-medium hover:bg-[#0F3D2E]/15"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Admin
-              </Link>
-            )}
             <Link
               href="/onboarding"
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border hairline bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#141413] font-medium"

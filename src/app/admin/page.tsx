@@ -1,7 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { getVerifiedTenantSession } from "@/core/auth/session";
-import { isSuperAdminEmail } from "@/core/auth/super-admin";
+import { getVerifiedAdminSession } from "@/core/auth/super-admin";
 import { prisma } from "@/core/db/prisma";
 import {
   SuperAdminDashboard,
@@ -11,12 +10,9 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function SuperAdminPage() {
-  const session = await getVerifiedTenantSession();
-  if (!session) {
-    redirect("/giris");
-  }
-  if (!isSuperAdminEmail(session.email)) {
-    redirect("/app");
+  const adminSession = await getVerifiedAdminSession();
+  if (!adminSession) {
+    redirect("/admin/giris");
   }
 
   const [tenantsRaw, totalUsers, totalWorkOrders] = await Promise.all([
@@ -85,7 +81,7 @@ export default async function SuperAdminPage() {
       totalUsers={totalUsers}
       totalWorkOrders={totalWorkOrders}
       sectorCounts={sectorCounts}
-      adminEmail={session.email}
+      adminEmail={adminSession.email}
     />
   );
 }

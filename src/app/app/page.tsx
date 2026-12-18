@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getVerifiedTenantSession } from "@/core/auth/session";
 import { hasPermission } from "@/core/auth/rbac";
-import { isSuperAdminEmail } from "@/core/auth/super-admin";
 import { prisma } from "@/core/db/prisma";
 import { getActiveTenantBlueprint } from "@/core/sector-engine/config.service";
 import { listCustomers } from "@/modules/customers/customer.service";
@@ -59,7 +58,6 @@ export default async function TenantAppPage() {
   }
 
   const canManageTeam = hasPermission(session.role, "members:manage");
-  const isSuperAdmin = isSuperAdminEmail(session.email);
 
   const [
     tenantRecord,
@@ -109,7 +107,6 @@ export default async function TenantAppPage() {
       userFullName={session.fullName}
       userRole={session.role}
       canManageTeam={canManageTeam}
-      isSuperAdmin={isSuperAdmin}
       configVersion={activeConfig.version}
       blueprint={activeConfig.blueprint}
       initialCustomers={customers.map((c) => ({

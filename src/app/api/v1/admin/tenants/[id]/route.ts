@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getVerifiedTenantSession } from "@/core/auth/session";
-import { isSuperAdminEmail } from "@/core/auth/super-admin";
+import { getVerifiedAdminSession } from "@/core/auth/super-admin";
 import { prisma } from "@/core/db/prisma";
 
 const updateTenantSchema = z.object({
@@ -15,10 +14,10 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getVerifiedTenantSession();
-    if (!session || !isSuperAdminEmail(session.email)) {
+    const adminSession = await getVerifiedAdminSession();
+    if (!adminSession) {
       return NextResponse.json(
-        { error: { code: "FORBIDDEN", message: "Süper yönetici yetkisi gerekli." } },
+        { error: { code: "FORBIDDEN", message: "Süper yönetici oturumu gerekli." } },
         { status: 403 }
       );
     }
