@@ -7,7 +7,10 @@ import {
   AlertTriangle,
   BarChart3,
   BellRing,
+  BookOpenCheck,
   CalendarDays,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   Clock,
   DatabaseBackup,
@@ -43,6 +46,7 @@ import { BackupTab } from "./BackupTab";
 import { CustomEntityTab, WorkspaceCustomRecord } from "./CustomEntityTab";
 import { SettingsBillingTab, TenantProfileData } from "./SettingsBillingTab";
 import { History360Modal, History360Target } from "./History360Modal";
+import { DebtLedgerTab } from "./DebtLedgerTab";
 
 export interface WorkspaceCustomer {
   id: string;
@@ -163,6 +167,10 @@ export function DynamicWorkspaceShell({
   const [members, setMembers] = useState(initialMembers);
   const [customRecords, setCustomRecords] = useState(initialCustomRecords);
   const [workOrderSearch, setWorkOrderSearch] = useState("");
+  const [simpleMode, setSimpleMode] = useState(true);
+  const [financeRange, setFinanceRange] = useState<"today" | "month" | "all">(
+    "today"
+  );
   const [showNewOrderForm, setShowNewOrderForm] = useState(
     initialWorkOrders.length === 0
   );
@@ -396,6 +404,46 @@ export function DynamicWorkspaceShell({
     notify("Finans kaydı işlendi.");
   }
 
+  async function handleQuickDebtCollection(
+    workOrderId: string,
+    customerId: string,
+    amount: number,
+    method: "CASH" | "BANK" | "CARD",
+    description: string
+  ) {
+    const res = await fetch("/api/v1/finance/entries", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customerId,
+        workOrderId,
+        type: "COLLECTION",
+        method,
+        amount,
+        description,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      notify(data?.error?.message ?? "Tahsilat kaydedilemedi.");
+      return;
+    }
+    setFinance((prev) => [
+      {
+        ...data.entry,
+        amount: Number(data.entry.amount),
+        entryDate: String(data.entry.entryDate),
+      },
+      ...prev,
+    ]);
+    setWorkOrders((prev) =>
+      prev.map((w) =>
+        w.id === workOrderId ? { ...w, paidAmount: w.paidAmount + amount } : w
+      )
+    );
+    notify(`₺${amount.toLocaleString("tr-TR")} tahsilat borç defterinden düşüldü.`);
+  }
+
   function computeWidgetValue(
     widget: WorkspaceBlueprint["dashboardWidgets"][number]
   ) {
@@ -442,6 +490,34 @@ export function DynamicWorkspaceShell({
     (sum, w) => sum + Math.max(0, w.totalAmount - w.paidAmount),
     0
   );
+  const debtorCount = customers.filter((c) =>
+    workOrders
+      .filter((w) => w.customer.id === c.id)
+      .some((w) => w.totalAmount - w.paidAmount > 0.01)
+  ).length;
+
+  const todayDateStr = new Date().toISOString().slice(0, 10);
+  const monthPrefix = todayDateStr.slice(0, 7);
+  const todayFinanceEntries = finance.filter(
+    (f) => String(f.entryDate).slice(0, 10) === todayDateStr
+  );
+  const todayIn = todayFinanceEntries
+    .filter((f) => f.type === "COLLECTION")
+    .reduce((sum, f) => sum + f.amount, 0);
+  const todayOut = todayFinanceEntries
+    .filter((f) => f.type !== "COLLECTION")
+    .reduce((sum, f) => sum + f.amount, 0);
+  const todayNet = todayIn - todayOut;
+  const totalCashBalance = finance.reduce(
+    (sum, f) => (f.type === "COLLECTION" ? sum + f.amount : sum - f.amount),
+    0
+  );
+  const filteredFinance = finance.filter((f) => {
+    const d = String(f.entryDate).slice(0, 10);
+    if (financeRange === "today") return d === todayDateStr;
+    if (financeRange === "month") return d.startsWith(monthPrefix);
+    return true;
+  });
   const pendingRemindersCount = workOrders.filter(
     (w) => w.reminderDate && !w.reminderSent
   ).length;
@@ -654,44 +730,101 @@ export function DynamicWorkspaceShell({
               Sektör Menüsü
             </div>
             <nav className="flex flex-col gap-1 text-[13px]">
-              {blueprint.navigation.map((item) => {
-                const active = activeNav === item.key;
-                const count = NAV_COUNT_MAP[item.key];
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setActiveNav(item.key)}
-                    className={`px-3 py-2 rounded-lg text-left whitespace-nowrap flex items-center justify-between gap-2 transition cursor-pointer ${
-                      active
-                        ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
-                        : "text-[#44403C] hover:bg-[#F5F3EE] hover:text-[#141413]"
+              {blueprint.navigation
+                .filter(
+                  (item) =>
+                    !simpleMode ||
+                    ["dashboard", "work_orders", "customers", "quotes", "finance"].includes(
+                      item.key
+                    )
+                )
+                .map((item) => {
+                  const active = activeNav === item.key;
+                  const count = NAV_COUNT_MAP[item.key];
+                  const displayLabel =
+                    item.key === "finance" ? "Günlük Kasa" : item.label;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setActiveNav(item.key)}
+                      className={`px-3 py-2 rounded-lg text-left whitespace-nowrap flex items-center justify-between gap-2 transition cursor-pointer ${
+                        active
+                          ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
+                          : "text-[#44403C] hover:bg-[#F5F3EE] hover:text-[#141413]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 truncate">
+                        <span className={active ? "text-[#86EFAC]" : "text-[#78716C]"}>
+                          {NAV_ICON_MAP[item.key] ?? <Layers className="w-4 h-4 shrink-0" />}
+                        </span>
+                        <span className="truncate">{displayLabel}</span>
+                      </span>
+                      {count !== undefined && count > 0 && (
+                        <span
+                          className={`text-[10.5px] px-1.5 py-0.5 rounded-full tabular font-semibold ${
+                            active
+                              ? "bg-white/15 text-white"
+                              : "bg-[#F5F3EE] text-[#57534E]"
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+              {/* Prominent Veresiye / Borç Defteri item */}
+              <button
+                type="button"
+                onClick={() => setActiveNav("debt_ledger")}
+                className={`px-3 py-2 rounded-lg text-left whitespace-nowrap flex items-center justify-between gap-2 transition cursor-pointer ${
+                  activeNav === "debt_ledger"
+                    ? "bg-[#C2592B] text-white font-semibold shadow-sm"
+                    : "text-[#44403C] hover:bg-orange-50/70 hover:text-[#141413]"
+                }`}
+              >
+                <span className="flex items-center gap-2.5 truncate">
+                  <BookOpenCheck
+                    className={`w-4 h-4 shrink-0 ${
+                      activeNav === "debt_ledger" ? "text-orange-100" : "text-[#C2592B]"
+                    }`}
+                  />
+                  <span className="truncate">Borç Defteri</span>
+                </span>
+                {debtorCount > 0 && (
+                  <span
+                    className={`text-[10.5px] px-1.5 py-0.5 rounded-full tabular font-semibold ${
+                      activeNav === "debt_ledger"
+                        ? "bg-white/20 text-white"
+                        : "bg-[#C2592B]/15 text-[#C2592B]"
                     }`}
                   >
-                    <span className="flex items-center gap-2.5 truncate">
-                      <span className={active ? "text-[#86EFAC]" : "text-[#78716C]"}>
-                        {NAV_ICON_MAP[item.key] ?? <Layers className="w-4 h-4 shrink-0" />}
-                      </span>
-                      <span className="truncate">{item.label}</span>
-                    </span>
-                    {count !== undefined && count > 0 && (
-                      <span
-                        className={`text-[10.5px] px-1.5 py-0.5 rounded-full tabular font-semibold ${
-                          active
-                            ? "bg-white/15 text-white"
-                            : "bg-[#F5F3EE] text-[#57534E]"
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                    {debtorCount}
+                  </span>
+                )}
+              </button>
             </nav>
           </div>
 
-          {customEntities.length > 0 && (
+          {/* Sade Mod / Daha Fazla Toggle */}
+          <div className="pt-3 border-t hairline">
+            <button
+              type="button"
+              onClick={() => setSimpleMode((v) => !v)}
+              className="w-full px-3 py-2 rounded-lg border hairline bg-[#FAF9F6] hover:bg-[#EFECE6] text-[12px] font-medium text-[#57534E] flex items-center justify-between cursor-pointer transition"
+            >
+              <span>{simpleMode ? "Daha Fazla Menü" : "Sade Görünüme Dön"}</span>
+              {simpleMode ? (
+                <ChevronDown className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronUp className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+
+          {!simpleMode && customEntities.length > 0 && (
             <div className="pt-4 border-t hairline">
               <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#C2592B] px-2.5 mb-2">
                 Sektöre Özel ERP
@@ -738,6 +871,7 @@ export function DynamicWorkspaceShell({
             </div>
           )}
 
+          {!simpleMode && (
           <div className="pt-4 border-t hairline">
             <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#78716C] px-2.5 mb-2">
               Planlama & Yönetim
@@ -876,6 +1010,7 @@ export function DynamicWorkspaceShell({
               )}
             </nav>
           </div>
+          )}
         </aside>
 
         {/* Workspace Content */}
@@ -1552,9 +1687,64 @@ export function DynamicWorkspaceShell({
             />
           )}
 
-          {/* FINANCE VIEW */}
+          {/* DEBT LEDGER (VERESİYE / BORÇ DEFTERİ) VIEW */}
+          {activeNav === "debt_ledger" && (
+            <DebtLedgerTab
+              tenantName={profile.name || tenantName}
+              tenantIban={profile.iban}
+              customers={customers}
+              workOrders={workOrders}
+              onQuickCollection={handleQuickDebtCollection}
+              onOpenCustomer360={(c) =>
+                setHistoryTarget({ type: "customer", customer: c })
+              }
+            />
+          )}
+
+          {/* FINANCE / GÜNLÜK KASA VIEW */}
           {activeNav === "finance" && (
             <div className="space-y-4">
+              {/* Daily Cash Summary Strip */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="rounded-xl border hairline border-t-[3px] border-t-[#0F3D2E] bg-white p-4">
+                  <div className="text-[11.5px] font-medium text-[#57534E]">
+                    Bugün Kasaya Giren
+                  </div>
+                  <div className="text-[22px] font-extrabold tabular text-[#0F3D2E] mt-1">
+                    +₺{todayIn.toLocaleString("tr-TR")}
+                  </div>
+                </div>
+                <div className="rounded-xl border hairline border-t-[3px] border-t-[#C2592B] bg-white p-4">
+                  <div className="text-[11.5px] font-medium text-[#57534E]">
+                    Bugün Kasadan Çıkan
+                  </div>
+                  <div className="text-[22px] font-extrabold tabular text-[#C2592B] mt-1">
+                    -₺{todayOut.toLocaleString("tr-TR")}
+                  </div>
+                </div>
+                <div className="rounded-xl border hairline border-t-[3px] border-t-sky-600 bg-white p-4">
+                  <div className="text-[11.5px] font-medium text-[#57534E]">
+                    Bugün Net Kasa
+                  </div>
+                  <div
+                    className={`text-[22px] font-extrabold tabular mt-1 ${
+                      todayNet >= 0 ? "text-[#0F3D2E]" : "text-[#C2592B]"
+                    }`}
+                  >
+                    {todayNet >= 0 ? "+" : "-"}₺
+                    {Math.abs(todayNet).toLocaleString("tr-TR")}
+                  </div>
+                </div>
+                <div className="rounded-xl border hairline border-t-[3px] border-t-amber-500 bg-white p-4">
+                  <div className="text-[11.5px] font-medium text-[#57534E]">
+                    Genel Kasa Bakiyesi
+                  </div>
+                  <div className="text-[22px] font-extrabold tabular text-[#141413] mt-1">
+                    ₺{totalCashBalance.toLocaleString("tr-TR")}
+                  </div>
+                </div>
+              </div>
+
               <form
                 onSubmit={handleCreateFinance}
                 className="rounded-xl border hairline bg-white p-5 grid grid-cols-1 sm:grid-cols-5 gap-3"
@@ -1617,8 +1807,36 @@ export function DynamicWorkspaceShell({
                 </button>
               </form>
 
-              <div className="rounded-xl border hairline bg-white divide-y divide-[#E5E2DC]">
-                {finance.map((f) => (
+              <div className="rounded-xl border hairline bg-white overflow-hidden">
+                <div className="px-5 py-3 bg-[#FAF9F6] border-b hairline flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-[#141413]">
+                    Kasa Hareketleri ({filteredFinance.length})
+                  </span>
+                  <div className="flex items-center gap-1.5 text-[11.5px]">
+                    {[
+                      { id: "today", label: "Bugün" },
+                      { id: "month", label: "Bu Ay" },
+                      { id: "all", label: "Tümü" },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() =>
+                          setFinanceRange(tab.id as "today" | "month" | "all")
+                        }
+                        className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition ${
+                          financeRange === tab.id
+                            ? "bg-[#0F3D2E] text-white"
+                            : "bg-white border hairline text-[#57534E] hover:bg-[#EFECE6]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="divide-y divide-[#E5E2DC]">
+                {filteredFinance.map((f) => (
                   <div
                     key={f.id}
                     className="px-5 py-3.5 flex items-center justify-between text-[13px]"
@@ -1647,11 +1865,12 @@ export function DynamicWorkspaceShell({
                     </span>
                   </div>
                 ))}
-                {finance.length === 0 && (
+                {filteredFinance.length === 0 && (
                   <div className="p-6 text-center text-[13px] text-[#78716C]">
-                    Henüz tahsilat veya gider kaydı yok.
+                    Seçili dönem için tahsilat veya gider kaydı yok.
                   </div>
                 )}
+                </div>
               </div>
             </div>
           )}
@@ -1890,17 +2109,17 @@ export function DynamicWorkspaceShell({
         <button
           type="button"
           onClick={() => {
-            setActiveNav("calendar");
+            setActiveNav("debt_ledger");
             setMobileMenuOpen(false);
           }}
           className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium cursor-pointer ${
-            activeNav === "calendar"
-              ? "text-[#0F3D2E] font-semibold"
+            activeNav === "debt_ledger"
+              ? "text-[#C2592B] font-semibold"
               : "text-[#78716C]"
           }`}
         >
-          <CalendarDays className="w-4 h-4" />
-          <span>Takvim</span>
+          <BookOpenCheck className="w-4 h-4" />
+          <span>Borç Defteri</span>
         </button>
         <button
           type="button"
@@ -1997,6 +2216,7 @@ export function DynamicWorkspaceShell({
                 );
               })}
               {[
+                { key: "debt_ledger", label: "Borç Defteri" },
                 { key: "calendar", label: "Takvim" },
                 ...(hasInventoryModule
                   ? [{ key: "suppliers", label: "Tedarikçiler" }]
