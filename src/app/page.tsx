@@ -5,13 +5,16 @@ import {
   Building2,
   Car,
   CheckCircle2,
+  Download,
   FileText,
   Flame,
+  Globe,
   Hammer,
   Layers,
   Link2,
   Lock,
   Printer,
+  Server,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -599,6 +602,80 @@ export default function HomePage() {
                   </span>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* VERİ MÜLKİYETİ & KENDİ SUNUCUNA KURULUM */}
+      <section className="py-16 sm:py-20 bg-white border-b hairline">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C2592B]">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Veri Güvenliği &amp; Ömür Boyu Sahiplik</span>
+              </div>
+              <h2 className="text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#141413]">
+                Verileriniz her an sizin. İster bulutta, ister kendi sunucunuzda.
+              </h2>
+              <p className="text-[14.5px] text-[#57534E] leading-relaxed">
+                &ldquo;İleride sistem kapanırsa kayıtlarım ne olur?&rdquo; endişesini ortadan
+                kaldırıyoruz. İşbirik&rsquo;te veriniz hiçbir zaman kilitli kalmaz; dilediğiniz gün
+                yedekleyebilir ya da sistemi kendi alan adınız ve sunucunuz üzerinde
+                çalıştırabilirsiniz.
+              </p>
+            </div>
+            <Link
+              href="#fiyatlandirma"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border hairline bg-[#FAF9F6] hover:bg-[#F2EFE9] text-[13px] font-semibold text-[#141413] transition self-start"
+            >
+              <span>Kurumsal Kurulumu İncele</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="rounded-2xl border hairline bg-[#FAF9F6] p-6 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-[#0F3D2E]/10 text-[#0F3D2E] flex items-center justify-center">
+                <Download className="w-5 h-5" />
+              </div>
+              <h3 className="text-[16px] font-semibold text-[#141413]">
+                Tek Tıkla Excel &amp; Tam Yedek
+              </h3>
+              <p className="text-[13.5px] text-[#57534E] leading-relaxed">
+                İstediğiniz gün tüm müşteri listenizi, borç defterinizi, iş emirlerinizi ve kasa
+                hareketlerinizi tek tuşla Excel veya yedek dosyası olarak bilgisayarınıza indirin.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border hairline bg-[#FAF9F6] p-6 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-[#C2592B]/12 text-[#C2592B] flex items-center justify-center">
+                <Globe className="w-5 h-5" />
+              </div>
+              <h3 className="text-[16px] font-semibold text-[#141413]">
+                Kendi Kurumsal Alan Adınız
+              </h3>
+              <p className="text-[13.5px] text-[#57534E] leading-relaxed">
+                Ekibiniz ve müşterileriniz{" "}
+                <span className="font-semibold text-[#141413]">panel.firmaniz.com</span> adresinden
+                giriş yapsın. Teklif PDF&rsquo;leri ve WhatsApp takip sayfaları tamamen sizin
+                markanızla açılsın.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border hairline bg-[#FAF9F6] p-6 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-[#0F3D2E] text-[#FAF9F6] flex items-center justify-center">
+                <Server className="w-5 h-5" />
+              </div>
+              <h3 className="text-[16px] font-semibold text-[#141413]">
+                Kendi Sunucunuza Özel Kurulum
+              </h3>
+              <p className="text-[13.5px] text-[#57534E] leading-relaxed">
+                &ldquo;Verilerim tamamen kendi sunucumda dursun&rdquo; diyen işletmeler için
+                sisteminizi kendi sunucunuza ve alan adınıza anahtar teslim kuruyoruz; ömür boyu
+                tam kontrol sizde kalır.
+              </p>
             </div>
           </div>
         </div>

@@ -39,24 +39,28 @@ const PLANS = [
     ],
   },
   {
-    name: "Kurumsal",
-    desc: "Birden fazla şube, bayi ağı ve özel entegrasyon ihtiyacı olanlar",
+    name: "Kurumsal & Özel Kurulum",
+    desc: "Çoklu şube, kendi alan adı veya kendi sunucusunda tam kontrol isteyen işletmeler",
     monthly: 1890,
     annual: 1510,
-    badge: "Çoklu Şube",
+    badge: "Kendi Sunucunuzda",
     featured: false,
     cta: "İletişime Geç",
     features: [
-      "Çoklu işletme / şube yönetimi",
-      "Sınırsız kullanıcı & detaylı denetim kaydı",
-      "Özel sektör şablonu & veri aktarımı desteği",
-      "Öncelikli WhatsApp teknik destek",
-      "Özel alan ve iş akışı danışmanlığı",
+      "Kendi alan adınızla (panel.firmaniz.com) kullanım",
+      "İsteğe bağlı kendi sunucunuza özel kurulum & tam veri mülkiyeti",
+      "Çoklu işletme / şube yönetimi & sınırsız kullanıcı",
+      "Excel / CSV toplu veri aktarımı & tek tıkla tam yedekleme",
+      "Öncelikli WhatsApp teknik destek & özel şablon danışmanlığı",
     ],
   },
 ];
 
 const FAQS = [
+  {
+    q: "İleride sistem kapanırsa verilerim kaybolur mu? Kendi sunucumuza kurabilir misiniz?",
+    a: "Verileriniz hiçbir zaman rehin kalmaz. Tüm paketlerde dilediğiniz an tek tıkla tüm müşteri, iş emri, borç ve kasa kayıtlarınızı Excel veya yedek dosyası olarak bilgisayarınıza indirebilirsiniz. Ayrıca Kurumsal & Özel Kurulum seçeneğiyle İşbirik’i doğrudan kendi kurumsal alan adınıza (panel.firmaniz.com) ve kendi sunucunuza anahtar teslim kurabiliyoruz.",
+  },
   {
     q: "Sektörüm hazır listede yoksa İşbirik yine de bana göre uyarlanır mı?",
     a: "Evet. Kurulum sihirbazında işletmeni 1–2 cümleyle anlattığında AI Sector Engine iş modelini analiz eder; menülerini, üretim aşamalarını ve özel form alanlarını senin işine göre hazırlar. İstersen önizleme ekranında aşama ve alanları kendin de düzenleyebilirsin.",
