@@ -1,16 +1,39 @@
 services:
-  postgres:
+  db:
     image: postgres:16-alpine
-    container_name: isbirik-postgres
+    container_name: isbirik-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: isbirik
-      POSTGRES_PASSWORD: isbirik_dev_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-isbirik_guclu_sifre_degistir}
       POSTGRES_DB: isbirik
-    ports:
-      - "5432:5432"
     volumes:
       - isbirik_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U isbirik -d isbirik"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: isbirik-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgresql://isbirik:${POSTGRES_PASSWORD:-isbirik_guclu_sifre_degistir}@db:5432/isbirik?schema=public
+      SESSION_SECRET: ${SESSION_SECRET}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-admin@firmaniz.com}
+      SUPER_ADMIN_PASSWORD_HASH: ${SUPER_ADMIN_PASSWORD_HASH}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      AI_BASE_URL: ${AI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
+      AI_MODEL: ${AI_MODEL:-gemini-3.1-flash-lite}
+      AI_API_KEY: ${AI_API_KEY:-}
 
 volumes:
   isbirik_pgdata:

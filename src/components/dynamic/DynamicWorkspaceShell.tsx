@@ -14,6 +14,7 @@ import {
   ClipboardList,
   Clock,
   DatabaseBackup,
+  FileSpreadsheet,
   FileText,
   Layers,
   LayoutDashboard,
@@ -30,6 +31,7 @@ import {
   Users,
   Wallet,
   X,
+  Zap,
 } from "lucide-react";
 import { WorkspaceBlueprint } from "@/core/sector-engine/blueprint.schema";
 import { IsbirikLogo } from "@/components/brand/IsbirikLogo";
@@ -47,6 +49,8 @@ import { CustomEntityTab, WorkspaceCustomRecord } from "./CustomEntityTab";
 import { SettingsBillingTab, TenantProfileData } from "./SettingsBillingTab";
 import { History360Modal, History360Target } from "./History360Modal";
 import { DebtLedgerTab } from "./DebtLedgerTab";
+import { ChecksTab } from "./ChecksTab";
+import { QuickAddModal } from "./QuickAddModal";
 
 export interface WorkspaceCustomer {
   id: string;
@@ -174,6 +178,7 @@ export function DynamicWorkspaceShell({
   const [showNewOrderForm, setShowNewOrderForm] = useState(
     initialWorkOrders.length === 0
   );
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [clearingDemo, setClearingDemo] = useState(false);
   const [draggingWorkOrderId, setDraggingWorkOrderId] = useState<string | null>(
     null
@@ -496,6 +501,16 @@ export function DynamicWorkspaceShell({
       .some((w) => w.totalAmount - w.paidAmount > 0.01)
   ).length;
 
+  const urgentChecksCount = customRecords.filter((r) => {
+    if (r.entityKey !== "__checks" || r.status !== "Bekliyor") return false;
+    const d = (r.data as { dueDate?: string })?.dueDate;
+    if (!d) return false;
+    return new Date(d).getTime() <= nowMs + 7 * 86400 * 1000;
+  }).length;
+  const sectorCustomRecords = customRecords.filter(
+    (r) => r.entityKey !== "__checks"
+  );
+
   const todayDateStr = new Date().toISOString().slice(0, 10);
   const monthPrefix = todayDateStr.slice(0, 7);
   const todayFinanceEntries = finance.filter(
@@ -805,6 +820,37 @@ export function DynamicWorkspaceShell({
                   </span>
                 )}
               </button>
+
+              {/* Çek / Senet Vade Takibi */}
+              <button
+                type="button"
+                onClick={() => setActiveNav("checks")}
+                className={`px-3 py-2 rounded-lg text-left whitespace-nowrap flex items-center justify-between gap-2 transition cursor-pointer ${
+                  activeNav === "checks"
+                    ? "bg-[#0F3D2E] text-[#FAF9F6] font-semibold shadow-sm"
+                    : "text-[#44403C] hover:bg-[#F5F3EE] hover:text-[#141413]"
+                }`}
+              >
+                <span className="flex items-center gap-2.5 truncate">
+                  <FileSpreadsheet
+                    className={`w-4 h-4 shrink-0 ${
+                      activeNav === "checks" ? "text-[#86EFAC]" : "text-amber-600"
+                    }`}
+                  />
+                  <span className="truncate">Çek & Senet</span>
+                </span>
+                {urgentChecksCount > 0 && (
+                  <span
+                    className={`text-[10.5px] px-1.5 py-0.5 rounded-full tabular font-semibold ${
+                      activeNav === "checks"
+                        ? "bg-white/20 text-white"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {urgentChecksCount}
+                  </span>
+                )}
+              </button>
             </nav>
           </div>
 
@@ -1102,6 +1148,14 @@ export function DynamicWorkspaceShell({
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
+                onClick={() => setShowQuickAdd(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white text-[13px] font-semibold transition cursor-pointer"
+              >
+                <Zap className="w-4 h-4 text-amber-300" />
+                Hızlı Kayıt
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setActiveNav("work_orders");
                   setShowNewOrderForm((v) => !v);
@@ -1244,7 +1298,7 @@ export function DynamicWorkspaceShell({
                   </div>
                 </div>
 
-                {customRecords.length > 0 && (
+                {sectorCustomRecords.length > 0 && (
                   <div className="pt-1">
                     <label className="block text-[12px] font-medium text-[#57534E] mb-1">
                       Sektöre Özel Kayıt Bağla (İsteğe Bağlı — Araç / Cihaz / Model / Proje)
@@ -1260,7 +1314,7 @@ export function DynamicWorkspaceShell({
                       className="w-full sm:w-96 rounded-md border hairline bg-white px-3 py-2 text-[13px]"
                     >
                       <option value="">Bağlı kayıt seçilmedi</option>
-                      {customRecords.map((rec) => {
+                      {sectorCustomRecords.map((rec) => {
                         const entLabel =
                           customEntities.find((e) => e.key === rec.entityKey)
                             ?.singularLabel ?? rec.entityKey;
@@ -1687,6 +1741,27 @@ export function DynamicWorkspaceShell({
             />
           )}
 
+          {/* CHECKS & PROMISSORY NOTES (ÇEK & SENET) VIEW */}
+          {activeNav === "checks" && (
+            <ChecksTab
+              records={customRecords}
+              onRecordCreated={(rec) =>
+                setCustomRecords([rec, ...customRecords])
+              }
+              onRecordUpdated={(id, nextStatus) =>
+                setCustomRecords((prev) =>
+                  prev.map((r) =>
+                    r.id === id ? { ...r, status: nextStatus } : r
+                  )
+                )
+              }
+              onRecordDeleted={(id) =>
+                setCustomRecords((prev) => prev.filter((r) => r.id !== id))
+              }
+              onNotify={notify}
+            />
+          )}
+
           {/* DEBT LEDGER (VERESİYE / BORÇ DEFTERİ) VIEW */}
           {activeNav === "debt_ledger" && (
             <DebtLedgerTab
@@ -1972,6 +2047,18 @@ export function DynamicWorkspaceShell({
         </main>
       </div>
 
+      {showQuickAdd && (
+        <QuickAddModal
+          customerLabel={blueprint.terminology.customer}
+          workOrderLabel={blueprint.terminology.workOrder}
+          customers={customers}
+          onClose={() => setShowQuickAdd(false)}
+          onCustomerCreated={(c) => setCustomers([c, ...customers])}
+          onWorkOrderCreated={(wo) => setWorkOrders([wo, ...workOrders])}
+          onNotify={notify}
+        />
+      )}
+
       {historyTarget && (
         <History360Modal
           target={historyTarget}
@@ -2217,6 +2304,7 @@ export function DynamicWorkspaceShell({
               })}
               {[
                 { key: "debt_ledger", label: "Borç Defteri" },
+                { key: "checks", label: "Çek & Senet" },
                 { key: "calendar", label: "Takvim" },
                 ...(hasInventoryModule
                   ? [{ key: "suppliers", label: "Tedarikçiler" }]

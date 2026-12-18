@@ -27,6 +27,8 @@ export async function listCustomRecords(
   });
 }
 
+const SYSTEM_ENTITY_KEYS = new Set(["__checks"]);
+
 export async function createCustomRecord(
   tenantId: string,
   actorUserId: string,
@@ -35,26 +37,28 @@ export async function createCustomRecord(
 ) {
   const input = createCustomRecordSchema.parse(rawInput);
 
-  const entityDef = blueprint.customEntities.find(
-    (e) => e.key === input.entityKey
-  );
-  if (!entityDef) {
-    throw new BusinessRuleError(
-      "UNKNOWN_CUSTOM_ENTITY",
-      "Bu varlık türü işletme yapılandırmasında tanımlı değil.",
-      400
+  if (!SYSTEM_ENTITY_KEYS.has(input.entityKey)) {
+    const entityDef = blueprint.customEntities.find(
+      (e) => e.key === input.entityKey
     );
-  }
+    if (!entityDef) {
+      throw new BusinessRuleError(
+        "UNKNOWN_CUSTOM_ENTITY",
+        "Bu varlık türü işletme yapılandırmasında tanımlı değil.",
+        400
+      );
+    }
 
-  for (const field of entityDef.fields) {
-    if (field.required) {
-      const val = input.data[field.key];
-      if (val === undefined || val === null || String(val).trim() === "") {
-        throw new BusinessRuleError(
-          "MISSING_REQUIRED_FIELD",
-          `${field.label} alanı zorunludur.`,
-          400
-        );
+    for (const field of entityDef.fields) {
+      if (field.required) {
+        const val = input.data[field.key];
+        if (val === undefined || val === null || String(val).trim() === "") {
+          throw new BusinessRuleError(
+            "MISSING_REQUIRED_FIELD",
+            `${field.label} alanı zorunludur.`,
+            400
+          );
+        }
       }
     }
   }
@@ -80,6 +84,44 @@ export async function createCustomRecord(
     });
 
     return record;
+  });
+}
+
+export async function updateCustomRecordStatus(
+  tenantId: string,
+  actorUserId: string,
+  recordId: string,
+  status: string
+) {
+  const trimmed = status.trim();
+  if (!trimmed || trimmed.length > 40) {
+    throw new BusinessRuleError("INVALID_STATUS", "Geçersiz durum değeri.", 400);
+  }
+
+  return withTenantContext(tenantId, async (tx) => {
+    const existing = await tx.customRecord.findFirst({
+      where: { id: recordId, tenantId },
+    });
+    if (!existing) {
+      throw new BusinessRuleError("RECORD_NOT_FOUND", "Kayıt bulunamadı.", 404);
+    }
+
+    const updated = await tx.customRecord.update({
+      where: { id: existing.id },
+      data: { status: trimmed },
+    });
+
+    await writeAuditLog(tx, {
+      tenantId,
+      actorUserId,
+      action: "CUSTOM_RECORD_UPDATED",
+      entityType: `CustomEntity:${existing.entityKey}`,
+      entityId: existing.id,
+      beforeJson: { status: existing.status },
+      afterJson: { status: trimmed },
+    });
+
+    return updated;
   });
 }
 
