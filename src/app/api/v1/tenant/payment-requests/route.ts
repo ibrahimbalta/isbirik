@@ -7,6 +7,7 @@ import { prisma } from "@/core/db/prisma";
 import { withTenantContext } from "@/core/db/tenant-context";
 import { writeAuditLog } from "@/core/auth/audit";
 import { getPlanAmount } from "@/core/billing/plans";
+import { getPlatformBillingSettings } from "@/core/billing/platform-settings";
 
 const createPaymentRequestSchema = z.object({
   planCode: z.enum(["starter", "pro", "enterprise"]),
@@ -26,13 +27,17 @@ export async function GET() {
     if (!session) return unauthorizedResponse();
     assertPermission(session.role, "tenant:manage");
 
-    const requests = await prisma.paymentRequest.findMany({
-      where: { tenantId: session.tenantId },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    });
+    const [requests, bankInfo] = await Promise.all([
+      prisma.paymentRequest.findMany({
+        where: { tenantId: session.tenantId },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+      getPlatformBillingSettings(),
+    ]);
 
     return NextResponse.json({
+      bankInfo,
       requests: requests.map((r) => ({
         id: r.id,
         planCode: r.planCode,

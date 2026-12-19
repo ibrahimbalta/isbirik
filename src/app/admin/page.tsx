@@ -2,6 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { getVerifiedAdminSession } from "@/core/auth/super-admin";
 import { prisma } from "@/core/db/prisma";
+import { getPlatformBillingSettings } from "@/core/billing/platform-settings";
 import {
   SuperAdminDashboard,
   type AdminPaymentRequestRow,
@@ -16,7 +17,7 @@ export default async function SuperAdminPage() {
     redirect("/admin/giris");
   }
 
-  const [tenantsRaw, totalUsers, totalWorkOrders, paymentRequestsRaw] =
+  const [tenantsRaw, totalUsers, totalWorkOrders, paymentRequestsRaw, billingSettings] =
     await Promise.all([
       prisma.tenant.findMany({
         orderBy: { createdAt: "desc" },
@@ -48,6 +49,7 @@ export default async function SuperAdminPage() {
           requestedByUser: { select: { email: true, fullName: true } },
         },
       }),
+      getPlatformBillingSettings(),
     ]);
 
   const sectorMap = new Map<string, number>();
@@ -109,6 +111,7 @@ export default async function SuperAdminPage() {
     <SuperAdminDashboard
       tenants={tenants}
       paymentRequests={paymentRequests}
+      initialBillingSettings={billingSettings}
       totalUsers={totalUsers}
       totalWorkOrders={totalWorkOrders}
       sectorCounts={sectorCounts}

@@ -13,8 +13,10 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
+  Save,
 } from "lucide-react";
 import { IsbirikLogo } from "@/components/brand/IsbirikLogo";
+import type { PlatformBillingSettings } from "@/core/billing/platform-settings";
 
 export interface AdminTenantRow {
   id: string;
@@ -52,6 +54,7 @@ export interface AdminPaymentRequestRow {
 interface Props {
   tenants: AdminTenantRow[];
   paymentRequests: AdminPaymentRequestRow[];
+  initialBillingSettings: PlatformBillingSettings;
   totalUsers: number;
   totalWorkOrders: number;
   sectorCounts: Array<{ sector: string; count: number }>;
@@ -68,6 +71,7 @@ const PLAN_LABELS: Record<string, string> = {
 export function SuperAdminDashboard({
   tenants: initialTenants,
   paymentRequests: initialPaymentRequests,
+  initialBillingSettings,
   totalUsers,
   totalWorkOrders,
   sectorCounts,
@@ -78,10 +82,53 @@ export function SuperAdminDashboard({
   const [paymentRequests, setPaymentRequests] = useState<AdminPaymentRequestRow[]>(
     initialPaymentRequests
   );
+  const [bankForm, setBankForm] = useState({
+    bankName: initialBillingSettings.bankName,
+    accountHolder: initialBillingSettings.accountHolder,
+    iban: initialBillingSettings.iban,
+    paymentNote: initialBillingSettings.paymentNote ?? "",
+  });
+  const [savingBank, setSavingBank] = useState(false);
   const [payFilter, setPayFilter] = useState<"PENDING" | "ALL">("PENDING");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  async function saveBankSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingBank(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/v1/admin/billing-settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bankName: bankForm.bankName.trim(),
+          accountHolder: bankForm.accountHolder.trim(),
+          iban: bankForm.iban.trim(),
+          paymentNote: bankForm.paymentNote.trim() || null,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setNotice(json?.error?.message ?? "Banka bilgileri kaydedilemedi.");
+        return;
+      }
+      setBankForm({
+        bankName: json.settings.bankName,
+        accountHolder: json.settings.accountHolder,
+        iban: json.settings.iban,
+        paymentNote: json.settings.paymentNote ?? "",
+      });
+      setNotice(
+        "Havale / EFT banka ve IBAN bilgileri güncellendi! Tüm işletme panellerinde anında görünür."
+      );
+    } catch {
+      setNotice("Sunucuya bağlanılamadı.");
+    } finally {
+      setSavingBank(false);
+    }
+  }
 
   async function reviewPaymentRequest(
     req: AdminPaymentRequestRow,
@@ -286,6 +333,90 @@ export function SuperAdminDashboard({
             </div>
           </div>
         </div>
+
+        {/* Havale / EFT Banka & IBAN Ayarları */}
+        <form
+          onSubmit={saveBankSettings}
+          className="rounded-xl border hairline bg-white p-5 space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b hairline">
+            <div>
+              <h2 className="text-[15px] font-semibold flex items-center gap-2 text-[#141413]">
+                <Landmark className="w-4 h-4 text-[#C2592B]" />
+                Havale / EFT Banka &amp; IBAN Bilgileri
+              </h2>
+              <p className="text-[12px] text-[#78716C] mt-0.5">
+                Burada kaydettiğiniz banka ve IBAN bilgileri tüm müşterilerin Abonelik &amp; Ödeme ekranında anında güncellenir.
+              </p>
+            </div>
+            <button
+              disabled={savingBank}
+              type="submit"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D2E] hover:bg-[#0B2E22] disabled:opacity-60 text-white text-[12px] font-semibold cursor-pointer self-start sm:self-auto"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {savingBank ? "Kaydediliyor..." : "Banka Bilgilerini Kaydet"}
+            </button>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-[11.5px] font-medium text-[#57534E] mb-1">
+                Banka Adı *
+              </label>
+              <input
+                required
+                value={bankForm.bankName}
+                onChange={(e) =>
+                  setBankForm({ ...bankForm, bankName: e.target.value })
+                }
+                placeholder="Örn. Ziraat Bankası / FAST"
+                className="w-full rounded-md border hairline px-3 py-2 text-[12.5px] focus:outline-none focus:border-[#0F3D2E]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11.5px] font-medium text-[#57534E] mb-1">
+                Alıcı Ad Soyad / Firma *
+              </label>
+              <input
+                required
+                value={bankForm.accountHolder}
+                onChange={(e) =>
+                  setBankForm({ ...bankForm, accountHolder: e.target.value })
+                }
+                placeholder="Örn. İbrahim Baltacıoğlu"
+                className="w-full rounded-md border hairline px-3 py-2 text-[12.5px] focus:outline-none focus:border-[#0F3D2E]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11.5px] font-medium text-[#57534E] mb-1">
+                IBAN *
+              </label>
+              <input
+                required
+                value={bankForm.iban}
+                onChange={(e) =>
+                  setBankForm({ ...bankForm, iban: e.target.value })
+                }
+                placeholder="TR00 0000 0000 0000 0000 0000 00"
+                className="w-full rounded-md border hairline px-3 py-2 text-[12.5px] font-mono focus:outline-none focus:border-[#0F3D2E]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11.5px] font-medium text-[#57534E] mb-1">
+                Ödeme Açıklama Notu (Opsiyonel)
+              </label>
+              <input
+                value={bankForm.paymentNote}
+                onChange={(e) =>
+                  setBankForm({ ...bankForm, paymentNote: e.target.value })
+                }
+                placeholder="Örn. Açıklamaya firma adınızı yazın"
+                className="w-full rounded-md border hairline px-3 py-2 text-[12.5px] focus:outline-none focus:border-[#0F3D2E]"
+              />
+            </div>
+          </div>
+        </form>
 
         {/* Havale / EFT Ödeme Bildirimleri */}
         <div className="rounded-xl border hairline bg-white overflow-hidden">

@@ -79,8 +79,12 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
   const [payError, setPayError] = useState<string | null>(null);
   const [copiedIban, setCopiedIban] = useState(false);
   const [paymentRequests, setPaymentRequests] = useState<TenantPaymentRequestItem[]>([]);
-
-  const bankInfo = getBankTransferInfo();
+  const [bankInfo, setBankInfo] = useState<{
+    bankName: string;
+    accountHolder: string;
+    iban: string;
+    paymentNote?: string | null;
+  }>(() => ({ ...getBankTransferInfo(), paymentNote: null }));
 
   useEffect(() => {
     fetch("/api/v1/tenant/payment-requests")
@@ -88,6 +92,9 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
       .then((json) => {
         if (json?.requests) {
           setPaymentRequests(json.requests);
+        }
+        if (json?.bankInfo) {
+          setBankInfo(json.bankInfo);
         }
       })
       .catch(() => {});
@@ -465,6 +472,11 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                   </button>
                 </div>
               </div>
+              {bankInfo.paymentNote && (
+                <div className="sm:col-span-3 pt-2 border-t hairline text-[11.5px] text-[#57534E]">
+                  <strong className="text-[#141413]">Not:</strong> {bankInfo.paymentNote}
+                </div>
+              )}
             </div>
 
             <div className="grid md:grid-cols-3 gap-3">
