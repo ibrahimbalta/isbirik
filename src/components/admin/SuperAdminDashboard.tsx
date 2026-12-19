@@ -2,7 +2,18 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Users, ClipboardList, ShieldCheck, LogOut, CalendarPlus } from "lucide-react";
+import {
+  Building2,
+  Users,
+  ClipboardList,
+  ShieldCheck,
+  LogOut,
+  CalendarPlus,
+  Landmark,
+  CheckCircle2,
+  XCircle,
+  Clock,
+} from "lucide-react";
 import { IsbirikLogo } from "@/components/brand/IsbirikLogo";
 
 export interface AdminTenantRow {
@@ -20,8 +31,27 @@ export interface AdminTenantRow {
   customerCount: number;
 }
 
+export interface AdminPaymentRequestRow {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  tenantSlug: string;
+  requesterEmail: string;
+  planCode: string;
+  billingCycle: string;
+  amount: number;
+  senderName: string;
+  referenceNo: string | null;
+  note: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  adminNote: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
 interface Props {
   tenants: AdminTenantRow[];
+  paymentRequests: AdminPaymentRequestRow[];
   totalUsers: number;
   totalWorkOrders: number;
   sectorCounts: Array<{ sector: string; count: number }>;
@@ -37,6 +67,7 @@ const PLAN_LABELS: Record<string, string> = {
 
 export function SuperAdminDashboard({
   tenants: initialTenants,
+  paymentRequests: initialPaymentRequests,
   totalUsers,
   totalWorkOrders,
   sectorCounts,
@@ -44,9 +75,68 @@ export function SuperAdminDashboard({
 }: Props) {
   const router = useRouter();
   const [tenants, setTenants] = useState<AdminTenantRow[]>(initialTenants);
+  const [paymentRequests, setPaymentRequests] = useState<AdminPaymentRequestRow[]>(
+    initialPaymentRequests
+  );
+  const [payFilter, setPayFilter] = useState<"PENDING" | "ALL">("PENDING");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  async function reviewPaymentRequest(
+    req: AdminPaymentRequestRow,
+    action: "APPROVE" | "REJECT"
+  ) {
+    setBusyId(req.id);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/v1/admin/payment-requests/${req.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setNotice(json?.error?.message ?? "Ödeme bildirimi işlenemedi.");
+        return;
+      }
+      setPaymentRequests((prev) =>
+        prev.map((item) =>
+          item.id === req.id
+            ? {
+                ...item,
+                status: json.request.status,
+                adminNote: json.request.adminNote,
+                reviewedAt: json.request.reviewedAt,
+              }
+            : item
+        )
+      );
+      if (action === "APPROVE" && json.tenant) {
+        setTenants((prev) =>
+          prev.map((t) =>
+            t.id === req.tenantId
+              ? {
+                  ...t,
+                  planCode: json.tenant.planCode,
+                  status: json.tenant.status,
+                  trialEndsAt: json.tenant.trialEndsAt,
+                }
+              : t
+          )
+        );
+        setNotice(
+          `${req.tenantName} ödemesi onaylandı ve ${PLAN_LABELS[req.planCode] ?? req.planCode} paketi aktif edildi.`
+        );
+      } else {
+        setNotice(`${req.tenantName} ödeme bildirimi reddedildi.`);
+      }
+    } catch {
+      setNotice("Sunucuya bağlanılamadı.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function handleAdminLogout() {
     await fetch("/api/v1/admin/auth/logout", { method: "POST" });
@@ -103,6 +193,12 @@ export function SuperAdminDashboard({
 
   const activeCount = tenants.filter((t) => t.status === "active").length;
   const paidCount = tenants.filter((t) => t.planCode !== "trial").length;
+  const pendingPayments = paymentRequests.filter((p) => p.status === "PENDING");
+  const approvedTotalRevenue = paymentRequests
+    .filter((p) => p.status === "APPROVED")
+    .reduce((sum, p) => sum + p.amount, 0);
+  const visiblePayments =
+    payFilter === "PENDING" ? pendingPayments : paymentRequests;
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#141413]">
@@ -188,6 +284,152 @@ export function SuperAdminDashboard({
                 <div className="text-[12px] text-[#78716C]">Henüz kurulum yok</div>
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Havale / EFT Ödeme Bildirimleri */}
+        <div className="rounded-xl border hairline bg-white overflow-hidden">
+          <div className="p-4 border-b hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Landmark className="w-4 h-4 text-[#0F3D2E]" />
+              <h2 className="text-[15px] font-semibold">
+                Havale / EFT Ödeme Bildirimleri
+              </h2>
+              {pendingPayments.length > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-[#C2592B] text-white text-[11px] font-bold">
+                  {pendingPayments.length} Bekleyen
+                </span>
+              )}
+              <span className="hidden md:inline text-[11.5px] text-[#78716C] ml-2">
+                Onaylanan Toplam:{" "}
+                <strong className="font-mono text-[#0F3D2E]">
+                  ₺{approvedTotalRevenue.toLocaleString("tr-TR")}
+                </strong>
+              </span>
+            </div>
+
+            <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-[#FAF9F6] border hairline self-start">
+              <button
+                type="button"
+                onClick={() => setPayFilter("PENDING")}
+                className={`px-2.5 py-1 rounded text-[11.5px] font-medium cursor-pointer ${
+                  payFilter === "PENDING"
+                    ? "bg-[#0F3D2E] text-white"
+                    : "text-[#57534E]"
+                }`}
+              >
+                Bekleyenler ({pendingPayments.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPayFilter("ALL")}
+                className={`px-2.5 py-1 rounded text-[11.5px] font-medium cursor-pointer ${
+                  payFilter === "ALL"
+                    ? "bg-[#0F3D2E] text-white"
+                    : "text-[#57534E]"
+                }`}
+              >
+                Tümü ({paymentRequests.length})
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[12px]">
+              <thead className="bg-[#FAF9F6] text-[#78716C] border-b hairline">
+                <tr>
+                  <th className="py-2.5 px-4 font-medium">İşletme &amp; Gönderen</th>
+                  <th className="py-2.5 px-4 font-medium">Paket &amp; Dönem</th>
+                  <th className="py-2.5 px-4 font-medium">Tutar</th>
+                  <th className="py-2.5 px-4 font-medium">Dekont / Not</th>
+                  <th className="py-2.5 px-4 font-medium">Tarih</th>
+                  <th className="py-2.5 px-4 font-medium">Durum / İşlem</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E7E5E4]">
+                {visiblePayments.map((req) => {
+                  const isBusy = busyId === req.id;
+                  return (
+                    <tr key={req.id} className="hover:bg-[#FAF9F6]/60">
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-[#141413]">
+                          {req.tenantName}
+                        </div>
+                        <div className="text-[11px] text-[#78716C]">
+                          Gönderen: {req.senderName} ({req.requesterEmail})
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="font-semibold text-[#141413]">
+                          {PLAN_LABELS[req.planCode] ?? req.planCode}
+                        </span>
+                        <div className="text-[11px] text-[#78716C]">
+                          {req.billingCycle === "annual" ? "Yıllık (365g)" : "Aylık (30g)"}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 font-mono font-bold text-[#0F3D2E]">
+                        ₺{req.amount.toLocaleString("tr-TR")}
+                      </td>
+                      <td className="py-3 px-4 text-[11px] text-[#57534E] max-w-[220px]">
+                        {req.referenceNo && (
+                          <div className="font-mono text-[#141413]">
+                            Ref: {req.referenceNo}
+                          </div>
+                        )}
+                        {req.note && <div className="truncate">{req.note}</div>}
+                        {!req.referenceNo && !req.note && "—"}
+                      </td>
+                      <td className="py-3 px-4 text-[11px] text-[#57534E]">
+                        {new Date(req.createdAt).toLocaleString("tr-TR")}
+                      </td>
+                      <td className="py-3 px-4">
+                        {req.status === "PENDING" ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              disabled={isBusy}
+                              type="button"
+                              onClick={() => reviewPaymentRequest(req, "APPROVE")}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0F3D2E] hover:bg-[#0B2E22] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                            >
+                              <CheckCircle2 className="w-3 h-3" />
+                              Onayla &amp; Aktif Et
+                            </button>
+                            <button
+                              disabled={isBusy}
+                              type="button"
+                              onClick={() => reviewPaymentRequest(req, "REJECT")}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#C2592B]/30 text-[#C2592B] hover:bg-[#C2592B]/10 text-[11px] font-medium cursor-pointer disabled:opacity-60"
+                            >
+                              <XCircle className="w-3 h-3" />
+                              Reddet
+                            </button>
+                          </div>
+                        ) : req.status === "APPROVED" ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#047857] text-[11px] font-semibold">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Onaylandı
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#C2592B]/15 text-[#C2592B] text-[11px] font-semibold">
+                            <Clock className="w-3 h-3" />
+                            Reddedildi
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {visiblePayments.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-7 text-center text-[#78716C]">
+                      {payFilter === "PENDING"
+                        ? "Şu an onay bekleyen Havale / EFT bildirimi yok."
+                        : "Henüz ödeme bildirimi gönderilmemiş."}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
 

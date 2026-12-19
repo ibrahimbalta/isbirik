@@ -4,6 +4,7 @@ import { getVerifiedAdminSession } from "@/core/auth/super-admin";
 import { prisma } from "@/core/db/prisma";
 import {
   SuperAdminDashboard,
+  type AdminPaymentRequestRow,
   type AdminTenantRow,
 } from "@/components/admin/SuperAdminDashboard";
 
@@ -15,30 +16,39 @@ export default async function SuperAdminPage() {
     redirect("/admin/giris");
   }
 
-  const [tenantsRaw, totalUsers, totalWorkOrders] = await Promise.all([
-    prisma.tenant.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        memberships: {
-          include: { user: { select: { email: true } } },
-        },
-        configVersions: {
-          orderBy: { version: "desc" },
-          take: 1,
-          select: { blueprintJson: true },
-        },
-        _count: {
-          select: {
-            workOrders: true,
-            customers: true,
-            memberships: true,
+  const [tenantsRaw, totalUsers, totalWorkOrders, paymentRequestsRaw] =
+    await Promise.all([
+      prisma.tenant.findMany({
+        orderBy: { createdAt: "desc" },
+        include: {
+          memberships: {
+            include: { user: { select: { email: true } } },
+          },
+          configVersions: {
+            orderBy: { version: "desc" },
+            take: 1,
+            select: { blueprintJson: true },
+          },
+          _count: {
+            select: {
+              workOrders: true,
+              customers: true,
+              memberships: true,
+            },
           },
         },
-      },
-    }),
-    prisma.user.count(),
-    prisma.workOrder.count(),
-  ]);
+      }),
+      prisma.user.count(),
+      prisma.workOrder.count(),
+      prisma.paymentRequest.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        include: {
+          tenant: { select: { id: true, name: true, slug: true } },
+          requestedByUser: { select: { email: true, fullName: true } },
+        },
+      }),
+    ]);
 
   const sectorMap = new Map<string, number>();
 
@@ -75,9 +85,30 @@ export default async function SuperAdminPage() {
     .map(([sector, count]) => ({ sector, count }))
     .sort((a, b) => b.count - a.count);
 
+  const paymentRequests: AdminPaymentRequestRow[] = paymentRequestsRaw.map(
+    (r) => ({
+      id: r.id,
+      tenantId: r.tenantId,
+      tenantName: r.tenant.name,
+      tenantSlug: r.tenant.slug,
+      requesterEmail: r.requestedByUser?.email ?? "—",
+      planCode: r.planCode,
+      billingCycle: r.billingCycle,
+      amount: Number(r.amount),
+      senderName: r.senderName,
+      referenceNo: r.referenceNo,
+      note: r.note,
+      status: r.status,
+      adminNote: r.adminNote,
+      reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
+      createdAt: r.createdAt.toISOString(),
+    })
+  );
+
   return (
     <SuperAdminDashboard
       tenants={tenants}
+      paymentRequests={paymentRequests}
       totalUsers={totalUsers}
       totalWorkOrders={totalWorkOrders}
       sectorCounts={sectorCounts}

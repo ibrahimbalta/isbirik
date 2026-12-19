@@ -66,6 +66,12 @@ enum PublicEntityType {
   WORK_ORDER
 }
 
+enum PaymentRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id           String       @id @default(uuid()) @db.Uuid
   email        String       @unique
@@ -76,9 +82,10 @@ model User {
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
-  memberships  Membership[]
-  auditLogs    AuditLog[]
-  resetTokens  PasswordResetToken[]
+  memberships     Membership[]
+  auditLogs       AuditLog[]
+  resetTokens     PasswordResetToken[]
+  paymentRequests PaymentRequest[]
 
   @@map("users")
 }
@@ -130,6 +137,7 @@ model Tenant {
   publicTrackingLinks   PublicTrackingLink[]
   auditLogs             AuditLog[]
   aiUsageLogs           AiUsageLog[]
+  paymentRequests       PaymentRequest[]
 
   @@map("tenants")
 }
@@ -450,4 +458,28 @@ model AiUsageLog {
 
   @@index([tenantId, createdAt])
   @@map("ai_usage_logs")
+}
+
+model PaymentRequest {
+  id                String               @id @default(uuid()) @db.Uuid
+  tenantId          String               @map("tenant_id") @db.Uuid
+  requestedByUserId String?              @map("requested_by_user_id") @db.Uuid
+  planCode          String               @map("plan_code")
+  billingCycle      String               @default("monthly") @map("billing_cycle")
+  amount            Decimal              @db.Decimal(12, 2)
+  senderName        String               @map("sender_name")
+  referenceNo       String?              @map("reference_no")
+  note              String?
+  status            PaymentRequestStatus @default(PENDING)
+  adminNote         String?              @map("admin_note")
+  reviewedAt        DateTime?            @map("reviewed_at")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+
+  tenant          Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  requestedByUser User?  @relation(fields: [requestedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([status, createdAt])
+  @@map("payment_requests")
 }

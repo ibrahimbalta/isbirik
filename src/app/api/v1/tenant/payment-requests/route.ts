@@ -1,0 +1,118 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getVerifiedTenantSession } from "@/core/auth/session";
+import { assertPermission } from "@/core/auth/rbac";
+import { handleApiError, unauthorizedResponse } from "@/core/http/api-response";
+import { prisma } from "@/core/db/prisma";
+import { withTenantContext } from "@/core/db/tenant-context";
+import { writeAuditLog } from "@/core/auth/audit";
+import { getPlanAmount } from "@/core/billing/plans";
+
+const createPaymentRequestSchema = z.object({
+  planCode: z.enum(["starter", "pro", "enterprise"]),
+  billingCycle: z.enum(["monthly", "annual"]).default("monthly"),
+  senderName: z
+    .string()
+    .trim()
+    .min(2, "Gönderen ad soyad veya firma unvanı girin.")
+    .max(120),
+  referenceNo: z.string().trim().max(80).optional(),
+  note: z.string().trim().max(300).optional(),
+});
+
+export async function GET() {
+  try {
+    const session = await getVerifiedTenantSession();
+    if (!session) return unauthorizedResponse();
+    assertPermission(session.role, "tenant:manage");
+
+    const requests = await prisma.paymentRequest.findMany({
+      where: { tenantId: session.tenantId },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    });
+
+    return NextResponse.json({
+      requests: requests.map((r) => ({
+        id: r.id,
+        planCode: r.planCode,
+        billingCycle: r.billingCycle,
+        amount: Number(r.amount),
+        senderName: r.senderName,
+        referenceNo: r.referenceNo,
+        note: r.note,
+        status: r.status,
+        adminNote: r.adminNote,
+        reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
+        createdAt: r.createdAt.toISOString(),
+      })),
+    });
+  } catch (error) {
+    return handleApiError(error, "tenant/payment-requests/GET");
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const session = await getVerifiedTenantSession();
+    if (!session) return unauthorizedResponse();
+    assertPermission(session.role, "tenant:manage");
+
+    const body = await request.json();
+    const input = createPaymentRequestSchema.parse(body);
+
+    // Always compute authoritative price on server
+    const amount = getPlanAmount(input.planCode, input.billingCycle);
+
+    const created = await prisma.paymentRequest.create({
+      data: {
+        tenantId: session.tenantId,
+        requestedByUserId: session.userId,
+        planCode: input.planCode,
+        billingCycle: input.billingCycle,
+        amount,
+        senderName: input.senderName,
+        referenceNo: input.referenceNo || null,
+        note: input.note || null,
+        status: "PENDING",
+      },
+    });
+
+    await withTenantContext(session.tenantId, async (tx) => {
+      await writeAuditLog(tx, {
+        tenantId: session.tenantId,
+        actorUserId: session.userId,
+        action: "PAYMENT_REQUEST_CREATED",
+        entityType: "PaymentRequest",
+        entityId: created.id,
+        afterJson: {
+          planCode: created.planCode,
+          billingCycle: created.billingCycle,
+          amount,
+          senderName: created.senderName,
+        },
+      });
+    });
+
+    return NextResponse.json(
+      {
+        request: {
+          id: created.id,
+          planCode: created.planCode,
+          billingCycle: created.billingCycle,
+          amount: Number(created.amount),
+          senderName: created.senderName,
+          referenceNo: created.referenceNo,
+          note: created.note,
+          status: created.status,
+          adminNote: created.adminNote,
+          reviewedAt: null,
+          createdAt: created.createdAt.toISOString(),
+        },
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    return handleApiError(error, "tenant/payment-requests/POST");
+  }
+}
