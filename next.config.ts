@@ -41,6 +41,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  productionBrowserSourceMaps: false,
   async headers() {
     return [
       {

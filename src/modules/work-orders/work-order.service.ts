@@ -87,6 +87,38 @@ export async function createWorkOrder(
   }
 
   return withTenantContext(tenantId, async (tx) => {
+    // IDOR / Cross-Tenant FK protection: verify referenced records belong to this tenant
+    const customer = await tx.customer.findFirst({
+      where: { id: input.customerId, tenantId },
+      select: { id: true },
+    });
+    if (!customer) {
+      throw new BusinessRuleError("CUSTOMER_NOT_FOUND", "Müşteri bulunamadı.", 404);
+    }
+
+    if (input.linkedRecordId) {
+      const rec = await tx.customRecord.findFirst({
+        where: { id: input.linkedRecordId, tenantId },
+        select: { id: true },
+      });
+      if (!rec) {
+        throw new BusinessRuleError("RECORD_NOT_FOUND", "Bağlı kayıt bulunamadı.", 404);
+      }
+    }
+
+    const catalogIds = input.items
+      .map((it) => it.catalogItemId)
+      .filter((id): id is string => Boolean(id));
+    if (catalogIds.length > 0) {
+      const ownedItems = await tx.catalogItem.findMany({
+        where: { id: { in: catalogIds }, tenantId },
+        select: { id: true },
+      });
+      if (ownedItems.length !== new Set(catalogIds).size) {
+        throw new BusinessRuleError("CATALOG_ITEM_NOT_FOUND", "Seçilen ürün/stok kalemi bulunamadı.", 404);
+      }
+    }
+
     const count = await tx.workOrder.count({ where: { tenantId } });
     const orderNo = `IS-${String(count + 1).padStart(4, "0")}`;
 
@@ -292,6 +324,16 @@ export async function addWorkOrderCostItem(
     });
     if (!wo) {
       throw new BusinessRuleError("WORK_ORDER_NOT_FOUND", "İş emri bulunamadı.", 404);
+    }
+
+    if (input.catalogItemId) {
+      const cat = await tx.catalogItem.findFirst({
+        where: { id: input.catalogItemId, tenantId },
+        select: { id: true },
+      });
+      if (!cat) {
+        throw new BusinessRuleError("CATALOG_ITEM_NOT_FOUND", "Ürün/stok kalemi bulunamadı.", 404);
+      }
     }
 
     const item = await tx.workOrderItem.create({

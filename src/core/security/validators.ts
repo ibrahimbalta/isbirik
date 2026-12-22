@@ -41,3 +41,15 @@ export function timingSafeEqualString(a: string, b: string): boolean {
   }
   return crypto.timingSafeEqual(bufA, bufB);
 }
+
+/**
+ * Neutralizes Excel / CSV formula injection prefixes (`=`, `+`, `-`, `@`, tab, CR)
+ * so imported text cannot execute formulas when re-exported to Excel.
+ */
+export function sanitizeSpreadsheetCell(value: string): string {
+  const trimmed = value.trim();
+  if (/^[=+\-@\t\r]/.test(trimmed)) {
+    return `'${trimmed}`;
+  }
+  return trimmed;
+}

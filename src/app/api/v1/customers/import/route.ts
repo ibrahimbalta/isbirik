@@ -6,6 +6,11 @@ import { assertPermission } from "@/core/auth/rbac";
 import { writeAuditLog } from "@/core/auth/audit";
 import { withTenantContext } from "@/core/db/tenant-context";
 import { handleApiError, unauthorizedResponse } from "@/core/http/api-response";
+import {
+  checkRateLimit,
+  rateLimitExceededResponse,
+} from "@/core/security/rate-limit";
+import { sanitizeSpreadsheetCell } from "@/core/security/validators";
 
 const importRowSchema = z.object({
   name: z.string().trim().min(2).max(140),
@@ -22,6 +27,15 @@ const bulkImportSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rl = checkRateLimit(request, {
+      namespace: "customers:import",
+      limit: 10,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(rl.retryAfterSeconds);
+    }
+
     const session = await getVerifiedTenantSession();
     if (!session) return unauthorizedResponse();
     assertPermission(session.role, "customers:write");
@@ -74,11 +88,11 @@ export async function POST(request: Request) {
           data: {
             tenantId: session.tenantId,
             type: row.type ?? "INDIVIDUAL",
-            name: row.name,
-            phone: row.phone || null,
+            name: sanitizeSpreadsheetCell(row.name),
+            phone: row.phone ? sanitizeSpreadsheetCell(row.phone) : null,
             email: cleanEmail,
-            address: row.address || null,
-            taxInfo: row.taxInfo || null,
+            address: row.address ? sanitizeSpreadsheetCell(row.address) : null,
+            taxInfo: row.taxInfo ? sanitizeSpreadsheetCell(row.taxInfo) : null,
             customData: {},
           },
           select: { id: true, name: true, phone: true, type: true },

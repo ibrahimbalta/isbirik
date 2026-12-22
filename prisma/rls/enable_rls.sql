@@ -41,7 +41,8 @@ DECLARE
     'financial_entries',
     'public_tracking_links',
     'audit_logs',
-    'ai_usage_logs'
+    'ai_usage_logs',
+    'payment_requests'
   ];
 BEGIN
   FOREACH tbl IN ARRAY tenant_tables LOOP

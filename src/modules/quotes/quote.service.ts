@@ -56,6 +56,28 @@ export async function createQuote(
   const total = Math.round((taxableAmount + vatAmount) * 100) / 100;
 
   return withTenantContext(tenantId, async (tx) => {
+    // IDOR / Cross-Tenant FK protection
+    const customer = await tx.customer.findFirst({
+      where: { id: input.customerId, tenantId },
+      select: { id: true },
+    });
+    if (!customer) {
+      throw new BusinessRuleError("CUSTOMER_NOT_FOUND", "Müşteri bulunamadı.", 404);
+    }
+
+    const catalogIds = input.lines
+      .map((l) => l.catalogItemId)
+      .filter((id): id is string => Boolean(id));
+    if (catalogIds.length > 0) {
+      const ownedItems = await tx.catalogItem.findMany({
+        where: { id: { in: catalogIds }, tenantId },
+        select: { id: true },
+      });
+      if (ownedItems.length !== new Set(catalogIds).size) {
+        throw new BusinessRuleError("CATALOG_ITEM_NOT_FOUND", "Seçilen ürün/stok kalemi bulunamadı.", 404);
+      }
+    }
+
     const count = await tx.quote.count({ where: { tenantId } });
     const quoteNo = `TKL-${String(count + 1).padStart(4, "0")}`;
 

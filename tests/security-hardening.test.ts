@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   createSafeImageDataUrlSchema,
   escapeHtml,
+  sanitizeSpreadsheetCell,
   sha256Hex,
   timingSafeEqualString,
 } from "@/core/security/validators";
 import { checkRateLimit } from "@/core/security/rate-limit";
+import { derivePasswordVersion } from "@/core/auth/session";
 
 describe("Security Hardening", () => {
   it("rejects SVG XSS and javascript: URIs in image upload validator", () => {
@@ -53,5 +55,19 @@ describe("Security Hardening", () => {
     const h = sha256Hex("sample-reset-token");
     expect(h).toHaveLength(64);
     expect(h).toBe(sha256Hex("sample-reset-token"));
+  });
+
+  it("neutralizes Excel/CSV formula injection prefixes", () => {
+    expect(sanitizeSpreadsheetCell("=CMD|' /C calc'!A0")).toBe("'=CMD|' /C calc'!A0");
+    expect(sanitizeSpreadsheetCell("+1+1")).toBe("'+1+1");
+    expect(sanitizeSpreadsheetCell("@SUM(A1:A2)")).toBe("'@SUM(A1:A2)");
+    expect(sanitizeSpreadsheetCell("Aksoy Mobilya")).toBe("Aksoy Mobilya");
+  });
+
+  it("changes password version fingerprint whenever password hash changes", () => {
+    const pv1 = derivePasswordVersion("$2b$10$hashVersionOneExample");
+    const pv2 = derivePasswordVersion("$2b$10$hashVersionTwoExample");
+    expect(pv1).toHaveLength(16);
+    expect(pv1).not.toBe(pv2);
   });
 });

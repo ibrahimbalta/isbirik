@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/core/db/prisma";
 import { verifyPassword } from "@/core/auth/password";
-import { setSessionCookie } from "@/core/auth/session";
+import { derivePasswordVersion, setSessionCookie } from "@/core/auth/session";
 import {
   checkRateLimit,
   rateLimitExceededResponse,
@@ -100,6 +100,7 @@ export async function POST(request: Request) {
     await setSessionCookie({
       userId: user.id,
       tenantId: activeMembership.tenantId,
+      pv: derivePasswordVersion(user.passwordHash),
     });
 
     return NextResponse.json({

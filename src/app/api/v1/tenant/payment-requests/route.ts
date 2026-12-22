@@ -3,7 +3,6 @@ import { z } from "zod";
 import { getVerifiedTenantSession } from "@/core/auth/session";
 import { assertPermission } from "@/core/auth/rbac";
 import { handleApiError, unauthorizedResponse } from "@/core/http/api-response";
-import { prisma } from "@/core/db/prisma";
 import { withTenantContext } from "@/core/db/tenant-context";
 import { writeAuditLog } from "@/core/auth/audit";
 import { getPlanAmount } from "@/core/billing/plans";
@@ -29,11 +28,13 @@ export async function GET() {
     assertPermission(session.role, "tenant:manage");
 
     const [requests, bankInfo] = await Promise.all([
-      prisma.paymentRequest.findMany({
-        where: { tenantId: session.tenantId },
-        orderBy: { createdAt: "desc" },
-        take: 20,
-      }),
+      withTenantContext(session.tenantId, async (tx) =>
+        tx.paymentRequest.findMany({
+          where: { tenantId: session.tenantId },
+          orderBy: { createdAt: "desc" },
+          take: 20,
+        })
+      ),
       getPlatformBillingSettings(),
     ]);
 
@@ -73,34 +74,36 @@ export async function POST(request: Request) {
         ? Math.round((input.customAmount ?? 0) * 100) / 100
         : getPlanAmount(input.planCode, input.billingCycle);
 
-    const created = await prisma.paymentRequest.create({
-      data: {
-        tenantId: session.tenantId,
-        requestedByUserId: session.userId,
-        planCode: input.planCode,
-        billingCycle: input.billingCycle,
-        amount,
-        senderName: input.senderName,
-        referenceNo: input.referenceNo || null,
-        note: input.note || null,
-        status: "PENDING",
-      },
-    });
+    const created = await withTenantContext(session.tenantId, async (tx) => {
+      const reqRecord = await tx.paymentRequest.create({
+        data: {
+          tenantId: session.tenantId,
+          requestedByUserId: session.userId,
+          planCode: input.planCode,
+          billingCycle: input.billingCycle,
+          amount,
+          senderName: input.senderName,
+          referenceNo: input.referenceNo || null,
+          note: input.note || null,
+          status: "PENDING",
+        },
+      });
 
-    await withTenantContext(session.tenantId, async (tx) => {
       await writeAuditLog(tx, {
         tenantId: session.tenantId,
         actorUserId: session.userId,
         action: "PAYMENT_REQUEST_CREATED",
         entityType: "PaymentRequest",
-        entityId: created.id,
+        entityId: reqRecord.id,
         afterJson: {
-          planCode: created.planCode,
-          billingCycle: created.billingCycle,
+          planCode: reqRecord.planCode,
+          billingCycle: reqRecord.billingCycle,
           amount,
-          senderName: created.senderName,
+          senderName: reqRecord.senderName,
         },
       });
+
+      return reqRecord;
     });
 
     return NextResponse.json(

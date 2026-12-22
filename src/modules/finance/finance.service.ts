@@ -2,6 +2,7 @@ import { FinancialEntryType, PaymentMethod } from "@prisma/client";
 import { z } from "zod";
 import { withTenantContext } from "@/core/db/tenant-context";
 import { writeAuditLog } from "@/core/auth/audit";
+import { BusinessRuleError } from "@/modules/inventory/inventory.service";
 
 export const createFinancialEntrySchema = z.object({
   customerId: z.string().uuid().optional(),
@@ -35,6 +36,26 @@ export async function createFinancialEntry(
   const input = createFinancialEntrySchema.parse(rawInput);
 
   return withTenantContext(tenantId, async (tx) => {
+    // IDOR / Cross-Tenant FK protection
+    if (input.customerId) {
+      const customer = await tx.customer.findFirst({
+        where: { id: input.customerId, tenantId },
+        select: { id: true },
+      });
+      if (!customer) {
+        throw new BusinessRuleError("CUSTOMER_NOT_FOUND", "Müşteri bulunamadı.", 404);
+      }
+    }
+    if (input.workOrderId) {
+      const wo = await tx.workOrder.findFirst({
+        where: { id: input.workOrderId, tenantId },
+        select: { id: true },
+      });
+      if (!wo) {
+        throw new BusinessRuleError("WORK_ORDER_NOT_FOUND", "İş emri bulunamadı.", 404);
+      }
+    }
+
     const entry = await tx.financialEntry.create({
       data: {
         tenantId,

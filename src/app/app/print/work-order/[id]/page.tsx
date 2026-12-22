@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { z } from "zod";
 import { getVerifiedTenantSession } from "@/core/auth/session";
+import { hasPermission } from "@/core/auth/rbac";
 import { withTenantContext } from "@/core/db/tenant-context";
 import { getActiveTenantBlueprint } from "@/core/sector-engine/config.service";
 import { IsbirikLogo } from "@/components/brand/IsbirikLogo";
@@ -15,8 +17,10 @@ export default async function PrintWorkOrderPage({
 }) {
   const session = await getVerifiedTenantSession();
   if (!session) redirect("/giris");
+  if (!hasPermission(session.role, "work_orders:read")) redirect("/app");
 
   const { id } = await params;
+  if (!z.string().uuid().safeParse(id).success) notFound();
 
   const [wo, activeConfig] = await Promise.all([
     withTenantContext(session.tenantId, async (tx) =>

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/core/db/prisma";
 import { hashPassword } from "@/core/auth/password";
-import { setSessionCookie } from "@/core/auth/session";
+import { derivePasswordVersion, setSessionCookie } from "@/core/auth/session";
 import { createTenantSlug } from "@/core/auth/slug";
 import {
   checkRateLimit,
@@ -115,6 +115,7 @@ export async function POST(request: Request) {
     await setSessionCookie({
       userId: result.user.id,
       tenantId: result.tenant.id,
+      pv: derivePasswordVersion(passwordHash),
     });
 
     return NextResponse.json(

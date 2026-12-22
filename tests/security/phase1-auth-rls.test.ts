@@ -20,7 +20,7 @@ describe("Phase 1 — Core Security, Auth, RBAC & Tenant Context", () => {
     });
 
     const verified = await verifySessionToken(token);
-    expect(verified).toEqual({
+    expect(verified).toMatchObject({
       userId: "11111111-1111-4111-8111-111111111111",
       tenantId: "22222222-2222-4222-8222-222222222222",
     });

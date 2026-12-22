@@ -41,7 +41,13 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (pathname.startsWith("/api/")) {
+    response.headers.set("Cache-Control", "no-store, private, max-age=0");
+    response.headers.set("Pragma", "no-cache");
+    response.headers.set("X-Content-Type-Options", "nosniff");
+  }
+  return response;
 }
 
 export const config = {
