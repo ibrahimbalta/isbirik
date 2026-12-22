@@ -3,8 +3,9 @@ import {
   WorkspaceBlueprint,
   workspaceBlueprintSchema,
 } from "./blueprint.schema";
+import { EXTRA_SECTOR_TEMPLATES, type ExtraSectorKey } from "./templates-extra";
 
-export type PilotSectorKey =
+export type CoreSectorKey =
   | "furniture_manufacturing"
   | "stove_manufacturing"
   | "pvc_glass_balcony"
@@ -42,6 +43,8 @@ export type PilotSectorKey =
   | "event_catering_florist"
   | "bakery_pastry_orders";
 
+export type PilotSectorKey = CoreSectorKey | ExtraSectorKey;
+
 export type SectorCategory =
   | "İmalat & Atölye"
   | "Servis & Saha"
@@ -57,7 +60,7 @@ export interface SectorTemplateMeta {
   blueprint: z.input<typeof workspaceBlueprintSchema>;
 }
 
-const RAW_TEMPLATES: Record<PilotSectorKey, SectorTemplateMeta> = {
+const CORE_TEMPLATES: Record<CoreSectorKey, SectorTemplateMeta> = {
   furniture_manufacturing: {
     key: "furniture_manufacturing",
     category: "İmalat & Atölye",
@@ -2212,6 +2215,11 @@ const RAW_TEMPLATES: Record<PilotSectorKey, SectorTemplateMeta> = {
       inventoryMode: "recipe_bom",
     },
   },
+};
+
+const RAW_TEMPLATES: Record<PilotSectorKey, SectorTemplateMeta> = {
+  ...CORE_TEMPLATES,
+  ...EXTRA_SECTOR_TEMPLATES,
 };
 
 export function getPilotTemplates(): SectorTemplateMeta[] {

@@ -404,7 +404,7 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
               </p>
               <ul className="space-y-1.5 text-[12px] text-[#57534E] pt-1">
                 {[
-                  "36+ sektör şablonu + AI kurulum & sınırsız iş emri",
+                  "60+ sektör şablonu + AI kurulum & sınırsız iş emri",
                   "Borç Defteri, Çek/Senet, Günlük Kasa, Stok & Reçete",
                   "PDF Teklif/İş Emri + WhatsApp müşteri takip linki",
                   "Excel/CSV toplu aktarım & tek tıkla tam yedekleme",

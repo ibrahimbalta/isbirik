@@ -169,6 +169,102 @@ const KEYWORD_RULES: { key: PilotSectorKey; words: string[] }[] = [
     words: ["pastane", "pasta", "baklava", "fırın", "firin", "börek", "tatlı", "butik pasta"],
   },
   {
+    key: "tent_awning_tarpaulin",
+    words: ["tente", "branda", "kış bahçesi", "mafsallı", "şeffaf branda", "gölgelik"],
+  },
+  {
+    key: "steel_door_manufacturing",
+    words: ["çelik kapı", "celik kapi", "oda kapısı", "villa kapısı", "yangın kapısı"],
+  },
+  {
+    key: "packaging_corrugated_box",
+    words: ["ambalaj", "koli", "oluklu", "karton kutu", "mukavva", "kutu imalat"],
+  },
+  {
+    key: "glass_mirror_workshop",
+    words: ["camcı", "camci", "ayna", "duşakabin", "dusakabin", "temperli", "ısıcam", "isicam"],
+  },
+  {
+    key: "jewelry_goldsmith_workshop",
+    words: ["kuyumcu", "takı", "taki", "pırlanta", "altın", "sadekar", "mıhlama", "alyans"],
+  },
+  {
+    key: "shoe_leather_workshop",
+    words: ["ayakkabı", "ayakkabi", "saya", "saraciye", "deri çanta", "kundura"],
+  },
+  {
+    key: "plastic_injection_mold",
+    words: ["enjeksiyon", "plastik kalıp", "granül", "granul", "plastik baskı"],
+  },
+  {
+    key: "kitchen_industrial_stainless",
+    words: ["endüstriyel mutfak", "paslanmaz", "krom tezgah", "davlumbaz", "304 paslanmaz"],
+  },
+  {
+    key: "hvac_chiller_ventilation",
+    words: ["vrf", "chiller", "havalandırma", "soğuk hava deposu", "klima montaj", "soğutma"],
+  },
+  {
+    key: "auto_body_paint_shop",
+    words: ["kaporta", "fırın boya", "göçük", "gocuk", "hasar onarım", "ekspertiz", "kasko"],
+  },
+  {
+    key: "motorcycle_ebike_service",
+    words: ["motosiklet", "motor servisi", "scooter", "bisiklet tamir", "kurye motor"],
+  },
+  {
+    key: "boat_marine_maintenance",
+    words: ["yat", "tekne", "marin", "zehirli boya", "tersane", "marina"],
+  },
+  {
+    key: "forklift_generator_service",
+    words: ["forklift", "jeneratör", "jenerator", "istif makinesi", "manlift", "kompresör"],
+  },
+  {
+    key: "locksmith_auto_key",
+    words: ["çilingir", "cilingir", "oto anahtar", "immobilizer", "anahtarcı", "kumanda kopyalama"],
+  },
+  {
+    key: "natural_gas_heating",
+    words: ["doğalgaz", "dogalgaz", "kalorifer", "yerden ısıtma", "igdaş", "mekanik tesisat"],
+  },
+  {
+    key: "insulation_waterproofing",
+    words: ["mantolama", "çatı", "cati", "izolasyon", "su yalıtımı", "dış cephe", "poliüretan"],
+  },
+  {
+    key: "drilling_borehole_pump",
+    words: ["sondaj", "su kuyusu", "artezyen", "dalgıç pompa", "hidrofor"],
+  },
+  {
+    key: "prefab_container_house",
+    words: ["prefabrik", "konteyner", "tiny house", "hafif çelik ev", "yaşam konteyneri"],
+  },
+  {
+    key: "dental_clinic_patient",
+    words: ["diş kliniği", "dis klinigi", "diş hekimi", "implant", "ortodonti", "kanal tedavisi"],
+  },
+  {
+    key: "physiotherapy_dietitian",
+    words: ["fizyoterapi", "pilates", "reformer", "diyetisyen", "beslenme uzmanı", "manuel terapi"],
+  },
+  {
+    key: "accounting_tax_office",
+    words: ["mali müşavir", "muhasebe", "smmm", "beyanname", "mükellef", "vergi dairesi"],
+  },
+  {
+    key: "real_estate_portfolio",
+    words: ["emlak", "gayrimenkul", "portföy", "satılık daire", "kiralık", "tapu"],
+  },
+  {
+    key: "rent_a_car_fleet",
+    words: ["rent a car", "araç kiralama", "arac kiralama", "filo kiralama", "oto kiralama"],
+  },
+  {
+    key: "wholesale_distribution",
+    words: ["toptan", "toptancı", "bayi dağıtım", "plasiyer", "nalburiye", "hırdavat", "rut"],
+  },
+  {
     key: "furniture_manufacturing",
     words: ["mobilya", "marangoz", "mutfak", "dolap", "gardırop", "gardirop", "mdf", "ahşap", "ahsap", "kesim", "bantlama"],
   },

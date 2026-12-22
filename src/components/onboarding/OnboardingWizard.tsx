@@ -506,7 +506,7 @@ export function OnboardingWizard({
               type="text"
               value={sectorSearch}
               onChange={(e) => setSectorSearch(e.target.value)}
-              placeholder={`36 sektörde ara (örn. traktör, lastik, optik, veteriner, ferforje)...`}
+              placeholder={`${templates.length} sektörde ara (örn. tente, kaporta, doğalgaz, emlak, kuyumcu, forklift)...`}
               className="sm:w-72 rounded-md border hairline bg-white px-3 py-1.5 text-[12.5px] focus:outline-none focus:border-[#0F3D2E]"
             />
           </div>

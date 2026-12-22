@@ -80,7 +80,7 @@ export function PricingAndFaq() {
 
                 <ul className="space-y-2.5 text-[13.5px]">
                   {[
-                    "36+ hazır sektör şablonu + Yapay Zekâ Kurulum Sihirbazı",
+                    "60+ hazır sektör şablonu + Yapay Zekâ Kurulum Sihirbazı",
                     "Sınırsız iş emri, müşteri, teklif ve sürükle-bırak Kanban panosu",
                     "Borç Defteri (Veresiye), Çek/Senet vade takibi & Günlük Kasa",
                     "Stok, ürün reçetesi (BOM), logolu PDF Teklif & İş Emri çıktısı",
