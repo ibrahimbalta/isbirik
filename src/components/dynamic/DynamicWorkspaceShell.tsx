@@ -1070,14 +1070,15 @@ export function DynamicWorkspaceShell({
 
         {/* Workspace Content */}
         <main className="lg:col-span-9 xl:col-span-10 p-4 sm:p-7 pb-24 lg:pb-7 space-y-6">
-          {/* 14-Day Trial Banner */}
-          {trialDaysLeft !== null && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0F3D2E]/20 bg-[#0F3D2E]/[0.04] px-4 py-2.5 text-[12px]">
+          {/* Custom Own-Domain & Hosting Setup Banner */}
+          {profile.planCode !== "enterprise" && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0F3D2E]/20 bg-gradient-to-r from-[#0F3D2E]/[0.06] to-[#C2592B]/[0.05] px-4 py-2.5 text-[12px]">
               <div className="flex items-center gap-2 text-[#141413]">
-                <Sparkles className="w-4 h-4 text-[#0F3D2E] shrink-0" />
+                <Sparkles className="w-4 h-4 text-[#C2592B] shrink-0" />
                 <span>
-                  <strong>14 Günlük Ücretsiz Deneme:</strong> Deneme sürenizin bitmesine{" "}
-                  <strong className="text-[#0F3D2E]">{trialDaysLeft} gün</strong> kaldı.
+                  <strong>İşbirik Bulut sizin için ücretsiz!</strong> İsterseniz{" "}
+                  <strong className="text-[#0F3D2E]">kendi domain ve hostinginizde</strong>{" "}
+                  firmanıza özel İşbirik kuralım.
                 </span>
               </div>
               {canManageTeam && (
@@ -1086,7 +1087,7 @@ export function DynamicWorkspaceShell({
                   onClick={() => setActiveNav("settings")}
                   className="px-3 py-1 rounded-md bg-[#0F3D2E] hover:bg-[#0B2E22] text-[#FAF9F6] text-[11.5px] font-medium cursor-pointer"
                 >
-                  Paketleri İncele →
+                  Firmanıza Özel Kurulum →
                 </button>
               )}
             </div>

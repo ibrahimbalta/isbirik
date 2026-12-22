@@ -10,15 +10,15 @@ import { getPlanAmount } from "@/core/billing/plans";
 import { getPlatformBillingSettings } from "@/core/billing/platform-settings";
 
 const createPaymentRequestSchema = z.object({
-  planCode: z.enum(["starter", "pro", "enterprise"]),
-  billingCycle: z.enum(["monthly", "annual"]).default("monthly"),
+  planCode: z.enum(["enterprise", "starter", "pro"]).default("enterprise"),
+  billingCycle: z.enum(["onetime", "monthly", "annual"]).default("onetime"),
   senderName: z
     .string()
     .trim()
     .min(2, "Gönderen ad soyad veya firma unvanı girin.")
     .max(120),
   referenceNo: z.string().trim().max(80).optional(),
-  note: z.string().trim().max(300).optional(),
+  note: z.string().trim().max(400).optional(),
 });
 
 export async function GET() {

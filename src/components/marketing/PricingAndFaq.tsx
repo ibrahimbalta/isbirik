@@ -2,64 +2,20 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, ChevronDown } from "lucide-react";
-
-const PLANS = [
-  {
-    name: "Başlangıç",
-    desc: "Tek kişilik atölyeler ve yeni başlayan servisler için",
-    monthly: 0,
-    annual: 0,
-    badge: "14 Gün Ücretsiz",
-    featured: false,
-    cta: "Ücretsiz Başla",
-    features: [
-      "1 işletme · 2 kullanıcı",
-      "AI Sektör Kurulum Sihirbazı",
-      "Aylık 30 iş emri & teklif",
-      "WhatsApp müşteri takip linki",
-      "Standart PWA mobil kurulum",
-    ],
-  },
-  {
-    name: "Atölye Pro",
-    desc: "Aktif imalat yapan mobilya, soba ve teknik servis KOBİ’leri",
-    monthly: 790,
-    annual: 630,
-    badge: "En Çok Tercih Edilen",
-    featured: true,
-    cta: "Pro ile Başla",
-    features: [
-      "1 işletme · 10 kullanıcı & rol yetkisi",
-      "Sınırsız iş emri, teklif ve müşteri",
-      "Ürün reçetesi (BOM) & otomatik stok düşümü",
-      "Logolu PDF Teklif, İş Emri ve Servis Formu",
-      "Cari hesap, tahsilat ve gider takibi",
-      "Sınırsız WhatsApp canlı takip linki",
-    ],
-  },
-  {
-    name: "Kurumsal & Özel Kurulum",
-    desc: "Çoklu şube, kendi alan adı veya kendi sunucusunda tam kontrol isteyen işletmeler",
-    monthly: 1890,
-    annual: 1510,
-    badge: "Kendi Sunucunuzda",
-    featured: false,
-    cta: "İletişime Geç",
-    features: [
-      "Kendi alan adınızla (panel.firmaniz.com) kullanım",
-      "İsteğe bağlı kendi sunucunuza özel kurulum & tam veri mülkiyeti",
-      "Çoklu işletme / şube yönetimi & sınırsız kullanıcı",
-      "Excel / CSV toplu veri aktarımı & tek tıkla tam yedekleme",
-      "Öncelikli WhatsApp teknik destek & özel şablon danışmanlığı",
-    ],
-  },
-];
+import { Check, ChevronDown, Globe, Server, Sparkles } from "lucide-react";
 
 const FAQS = [
   {
-    q: "İleride sistem kapanırsa verilerim kaybolur mu? Kendi sunucumuza kurabilir misiniz?",
-    a: "Verileriniz hiçbir zaman rehin kalmaz. Tüm paketlerde dilediğiniz an tek tıkla tüm müşteri, iş emri, borç ve kasa kayıtlarınızı Excel veya yedek dosyası olarak bilgisayarınıza indirebilirsiniz. Ayrıca Kurumsal & Özel Kurulum seçeneğiyle İşbirik’i doğrudan kendi kurumsal alan adınıza (panel.firmaniz.com) ve kendi sunucunuza anahtar teslim kurabiliyoruz.",
+    q: "İşbirik Bulut gerçekten tamamen ücretsiz mi? Gizli ücret veya süre sınırı var mı?",
+    a: "Evet, İşbirik Bulut tüm sektörler ve temel modüller için süre sınırı olmadan tamamen ücretsizdir. Amacımız Türkiye’deki tüm KOBİ’lerin defter ve karmaşık Excel dosyalarından kurtulup modern bir iş takip düzenine geçmesini sağlamaktır. Kredi kartı gerekmez.",
+  },
+  {
+    q: "Firmanıza Özel İşbirik (Kendi Domain & Hosting) paketinde neler yapıyorsunuz?",
+    a: "İşbirik’i bulutta ücretsiz kullanıp beğenen, ancak 'tamamen kendi kurumsal alan adımda (panel.firmaniz.com), kendi hosting/sunucumda çalışsın ve benim firmamın özel ihtiyaçlarına göre özelleştirilsin' diyen işletmeler için anahtar teslim kurulum yapıyoruz. Kendi logonuz, özel modül/alan uyarlamaları ve ömür boyu veri mülkiyeti tek seferlik kurulum paketiyle sizin olur.",
+  },
+  {
+    q: "İleride kendi sunucuma geçmek istersem buluttaki verilerim taşınır mı?",
+    a: "Evet. Bulutta biriktirdiğiniz tüm müşteri, iş emri, teklif, stok ve cari kayıtlarınız eksiksiz olarak kendi sunucunuza ve alan adınıza taşınır. Ayrıca dilediğiniz gün tek tıkla Excel veya tam yedek indirip bilgisayarınızda saklayabilirsiniz.",
   },
   {
     q: "Sektörüm hazır listede yoksa İşbirik yine de bana göre uyarlanır mı?",
@@ -70,21 +26,12 @@ const FAQS = [
     a: "Her işletme ayrı bir kiracı (tenant) olarak tutulur ve veritabanı seviyesinde PostgreSQL Row Level Security (RLS) ile izole edilir. Oturum ve üyelik doğrulaması sunucu tarafında yapılır; hiçbir işletme başka bir işletmenin verisine erişemez.",
   },
   {
-    q: "Sektör şablonumu veya iş aşamalarımı sonradan değiştirirsem eski kayıtlarım silinir mi?",
-    a: "Hayır. Yapılandırma değişiklikleri versiyonlanarak kaydedilir. Yeni bir aşama eklediğinde veya özel alan güncellediğinde geçmiş siparişlerin ve müşteri kayıtların aynen korunur.",
-  },
-  {
     q: "Atölyedeki ustalar veya sahadaki teknisyenler telefondan kullanabilir mi?",
     a: "Evet. İşbirik standart PWA desteğine sahiptir; App Store veya Google Play’e gerek kalmadan telefonun ana ekranına uygulama gibi eklenir. Rol bazlı yetkiyle teknisyen yalnızca kendi işlerini görür, finansal kayıtları göremez.",
-  },
-  {
-    q: "E-fatura ve resmî muhasebe içeriyor mu?",
-    a: "İşbirik v1; teklif, sipariş, üretim, stok ve operasyonel tahsilat/cari takibine odaklanır. Resmî e-fatura ve mali müşavir süreçleri karmaşa yaratmamak için mevcut ön muhasebe sistemleriyle entegrasyon katmanında ele alınır.",
   },
 ];
 
 export function PricingAndFaq() {
-  const [annual, setAnnual] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
@@ -92,124 +39,147 @@ export function PricingAndFaq() {
       {/* PRICING SECTION */}
       <section id="fiyatlandirma" className="py-20 sm:py-24 border-b hairline bg-[#FAF9F6]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-            <div className="max-w-xl space-y-2.5">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C2592B]">
-                Şeffaf Fiyatlandırma
-              </div>
-              <h2 className="text-[30px] sm:text-[38px] font-semibold tracking-[-0.03em] leading-[1.1] text-[#141413]">
-                Sürpriz kurulum ücreti yok. İhtiyacın kadar öde.
-              </h2>
+          <div className="max-w-2xl space-y-2.5 mb-12">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C2592B]">
+              Şeffaf Model · Gizli Ücret Yok
             </div>
-
-            {/* Billing Toggle */}
-            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#EFECE6] border hairline self-start">
-              <button
-                type="button"
-                onClick={() => setAnnual(false)}
-                className={`px-3.5 py-1.5 rounded-md text-[12.5px] font-medium transition cursor-pointer ${
-                  !annual ? "bg-white text-[#141413] shadow-xs" : "text-[#57534E]"
-                }`}
-              >
-                Aylık
-              </button>
-              <button
-                type="button"
-                onClick={() => setAnnual(true)}
-                className={`px-3.5 py-1.5 rounded-md text-[12.5px] font-medium transition cursor-pointer flex items-center gap-1.5 ${
-                  annual ? "bg-white text-[#0F3D2E] shadow-xs font-semibold" : "text-[#57534E]"
-                }`}
-              >
-                <span>Yıllık</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#0F3D2E]/10 text-[#0F3D2E]">
-                  %20 İndirim
-                </span>
-              </button>
-            </div>
+            <h2 className="text-[30px] sm:text-[38px] font-semibold tracking-[-0.03em] leading-[1.1] text-[#141413]">
+              Bulutta sonsuza kadar ücretsiz kullan. İstersen kendi domain ve hostingine özel kuralım.
+            </h2>
+            <p className="text-[14.5px] text-[#57534E] leading-relaxed">
+              İşbirik&rsquo;in tüm sektörel iş takip özelliklerini hemen ücretsiz kullanmaya başla.
+              İşini büyütüp tamamen kendi markana, alan adına ve sunucuna özel bir sistem istediğinde
+              anahtar teslim özel kurulum paketine geç.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {PLANS.map((plan) => {
-              const price = annual ? plan.annual : plan.monthly;
-              return (
-                <div
-                  key={plan.name}
-                  className={`rounded-2xl p-7 flex flex-col justify-between transition ${
-                    plan.featured
-                      ? "bg-[#0F3D2E] text-[#FAF9F6] shadow-[0_24px_60px_-24px_rgba(15,61,46,0.55)] ring-1 ring-[#0F3D2E]"
-                      : "bg-white border hairline text-[#141413]"
-                  }`}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            {/* CARD 1: FREE CLOUD */}
+            <div className="rounded-2xl p-8 bg-white border hairline text-[#141413] flex flex-col justify-between">
+              <div className="space-y-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-[20px] font-semibold">İşbirik Bulut</h3>
+                  <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#0F3D2E]/10 text-[#0F3D2E]">
+                    Sonsuza Kadar Ücretsiz
+                  </span>
+                </div>
+
+                <p className="text-[13.5px] leading-relaxed text-[#57534E]">
+                  Türkiye&rsquo;deki tüm atölye, imalat ve servis KOBİ&rsquo;leri için tüm temel
+                  ve sektörel modüller tamamen ücretsiz. Kredi kartı gerekmez.
+                </p>
+
+                <div className="pt-2 pb-4 border-b hairline flex items-baseline gap-2">
+                  <span className="text-[42px] font-bold tabular tracking-tight text-[#0F3D2E]">
+                    ₺0
+                  </span>
+                  <span className="text-[13px] text-[#78716C]">
+                    / süresiz ücretsiz · tüm modüller açık
+                  </span>
+                </div>
+
+                <ul className="space-y-2.5 text-[13.5px]">
+                  {[
+                    "36+ hazır sektör şablonu + Yapay Zekâ Kurulum Sihirbazı",
+                    "Sınırsız iş emri, müşteri, teklif ve sürükle-bırak Kanban panosu",
+                    "Borç Defteri (Veresiye), Çek/Senet vade takibi & Günlük Kasa",
+                    "Stok, ürün reçetesi (BOM), logolu PDF Teklif & İş Emri çıktısı",
+                    "WhatsApp canlı müşteri takip linki & dijital teslim onayı",
+                    "Excel / CSV toplu müşteri-ürün aktarımı & tek tıkla tam yedekleme",
+                    "Telefona uygulama gibi kurulan PWA + ekip rol yetkilendirme",
+                  ].map((feat) => (
+                    <li key={feat} className="flex items-start gap-2.5">
+                      <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#0F3D2E]" />
+                      <span className="text-[#292524]">{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pt-8">
+                <Link
+                  href="/kayit"
+                  className="block text-center w-full py-3 rounded-lg bg-[#141413] text-[#FAF9F6] hover:bg-[#292926] text-[13.5px] font-semibold transition"
                 >
-                  <div className="space-y-5">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-[18px] font-semibold">{plan.name}</h3>
-                      <span
-                        className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full ${
-                          plan.featured
-                            ? "bg-[#FAF9F6]/15 text-[#FAF9F6]"
-                            : "bg-[#F3F1EC] text-[#57534E]"
-                        }`}
-                      >
-                        {plan.badge}
-                      </span>
-                    </div>
+                  Ücretsiz Hesap Oluştur ve Hemen Başla
+                </Link>
+              </div>
+            </div>
 
-                    <p
-                      className={`text-[13px] leading-relaxed ${
-                        plan.featured ? "text-[#D7E4DE]" : "text-[#57534E]"
-                      }`}
-                    >
-                      {plan.desc}
-                    </p>
+            {/* CARD 2: DEDICATED CUSTOM SETUP (MONETIZATION) */}
+            <div className="rounded-2xl p-8 bg-[#0F3D2E] text-[#FAF9F6] shadow-[0_24px_60px_-24px_rgba(15,61,46,0.55)] ring-1 ring-[#0F3D2E] flex flex-col justify-between relative overflow-hidden">
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-[20px] font-semibold flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-[#E69A73]" />
+                    <span>Firmanıza Özel İşbirik</span>
+                  </h3>
+                  <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#C2592B] text-white">
+                    Kendi Domain &amp; Hostinginizde
+                  </span>
+                </div>
 
-                    <div className="pt-2 pb-4 border-b border-current/10 flex items-baseline gap-1.5">
-                      <span className="text-[36px] font-bold tabular tracking-tight">
-                        {price === 0 ? "₺0" : `₺${price.toLocaleString("tr-TR")}`}
-                      </span>
-                      <span
-                        className={`text-[12.5px] ${
-                          plan.featured ? "text-[#D7E4DE]" : "text-[#78716C]"
-                        }`}
-                      >
-                        {price === 0 ? "/ 14 gün deneme" : "/ ay + KDV"}
-                      </span>
-                    </div>
+                <p className="text-[13.5px] leading-relaxed text-[#D7E4DE]">
+                  &ldquo;İşbirik tamamen benim firmamın adına, kendi alan adımda ve kendi
+                  sunucumda çalışsın; iş süreçlerime göre özel hale getirilsin&rdquo; diyen
+                  işletmeler için anahtar teslim özel kurulum.
+                </p>
 
-                    <ul className="space-y-2.5 text-[13px]">
-                      {plan.features.map((feat) => (
-                        <li key={feat} className="flex items-start gap-2.5">
-                          <Check
-                            className={`w-4 h-4 shrink-0 mt-0.5 ${
-                              plan.featured ? "text-[#E69A73]" : "text-[#0F3D2E]"
-                            }`}
-                          />
-                          <span
-                            className={
-                              plan.featured ? "text-[#F2F6F4]" : "text-[#292524]"
-                            }
-                          >
-                            {feat}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                <div className="pt-2 pb-4 border-b border-white/15 flex flex-wrap items-baseline gap-2">
+                  <span className="text-[42px] font-bold tabular tracking-tight">
+                    ₺14.900
+                  </span>
+                  <span className="text-[13px] text-[#D7E4DE]">
+                    / tek seferlik kurulum + 1 yıl destek (KDV dahil değil)
+                  </span>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-2.5 pt-1">
+                  <div className="rounded-xl bg-white/8 border border-white/12 p-3 flex items-center gap-2.5 text-[12.5px]">
+                    <Globe className="w-4 h-4 text-[#E69A73] shrink-0" />
+                    <span>
+                      Kendi adresiniz:{" "}
+                      <strong className="text-white">panel.firmaniz.com</strong>
+                    </span>
                   </div>
-
-                  <div className="pt-7">
-                    <Link
-                      href="/kayit"
-                      className={`block text-center w-full py-2.5 rounded-lg text-[13px] font-semibold transition ${
-                        plan.featured
-                          ? "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-white"
-                          : "bg-[#141413] text-[#FAF9F6] hover:bg-[#292926]"
-                      }`}
-                    >
-                      {plan.cta}
-                    </Link>
+                  <div className="rounded-xl bg-white/8 border border-white/12 p-3 flex items-center gap-2.5 text-[12.5px]">
+                    <Server className="w-4 h-4 text-[#E69A73] shrink-0" />
+                    <span>
+                      Kendi hosting / sunucunuzda{" "}
+                      <strong className="text-white">%100 veri mülkiyeti</strong>
+                    </span>
                   </div>
                 </div>
-              );
-            })}
+
+                <ul className="space-y-2.5 text-[13.5px]">
+                  {[
+                    "İşbirik Bulut’taki tüm özellikler + sınırsız kullanıcı ve şube",
+                    "Kendi kurumsal alan adınız (panel.firmaniz.com) & kendi logonuzla tam marka görünümü",
+                    "Kendi sunucunuza / hostinginize anahtar teslim kurulum ve SSL yapılandırması",
+                    "Firmanızın iş akışına özel yeni menü, özel alan, form ve rapor uyarlamaları",
+                    "Buluttaki mevcut müşteri ve iş kayıtlarınızın eksiksiz aktarımı",
+                    "Öncelikli birebir WhatsApp & telefon teknik destek + 1 yıl güncelleme",
+                  ].map((feat) => (
+                    <li key={feat} className="flex items-start gap-2.5">
+                      <Check className="w-4 h-4 shrink-0 mt-0.5 text-[#E69A73]" />
+                      <span className="text-[#F2F6F4]">{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pt-8 space-y-2.5">
+                <Link
+                  href="/kayit"
+                  className="block text-center w-full py-3 rounded-lg bg-[#FAF9F6] text-[#0F3D2E] hover:bg-white text-[13.5px] font-semibold transition"
+                >
+                  Ücretsiz Başla, Panelden Özel Kurulum Talep Et →
+                </Link>
+                <div className="text-center text-[11.5px] text-[#D7E4DE]">
+                  Önce bulutta ücretsiz deneyin, beğendiğinizde tek tıkla kendi domaininize taşıyalım.
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

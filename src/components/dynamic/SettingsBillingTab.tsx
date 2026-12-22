@@ -5,21 +5,19 @@ import {
   Building2,
   Upload,
   CheckCircle2,
-  CreditCard,
   Sparkles,
   Landmark,
   Copy,
   Clock,
   XCircle,
   Send,
+  Globe,
+  Server,
 } from "lucide-react";
 import {
-  BILLING_PLANS,
-  BillingCycle,
-  PaidPlanCode,
+  CUSTOM_SETUP_PRICE,
   PLAN_LABELS,
   getBankTransferInfo,
-  getPlanAmount,
 } from "@/core/billing/plans";
 
 export interface TenantProfileData {
@@ -51,13 +49,6 @@ interface Props {
   onProfileUpdated: (profile: TenantProfileData) => void;
 }
 
-const PLAN_NAMES: Record<string, string> = {
-  trial: "14 Günlük Ücretsiz Deneme",
-  starter: "Başlangıç Paketi",
-  pro: "Atölye Pro Paketi",
-  enterprise: "Kurumsal Paket",
-};
-
 export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) {
   const [name, setName] = useState(initialProfile.name);
   const [phone, setPhone] = useState(initialProfile.phone ?? "");
@@ -68,10 +59,10 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Bank transfer payment state
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
-  const [selectedPlan, setSelectedPlan] = useState<PaidPlanCode | null>(null);
+  // Dedicated Custom Setup & Havale/EFT state
+  const [showOrderForm, setShowOrderForm] = useState(false);
   const [senderName, setSenderName] = useState(initialProfile.name);
+  const [desiredDomain, setDesiredDomain] = useState("");
   const [referenceNo, setReferenceNo] = useState("");
   const [note, setNote] = useState("");
   const [submittingPay, setSubmittingPay] = useState(false);
@@ -86,6 +77,8 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
     paymentNote?: string | null;
   }>(() => ({ ...getBankTransferInfo(), paymentNote: null }));
 
+  const isCustomActive = initialProfile.planCode === "enterprise";
+
   useEffect(() => {
     fetch("/api/v1/tenant/payment-requests")
       .then((r) => (r.ok ? r.json() : null))
@@ -99,16 +92,6 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
       })
       .catch(() => {});
   }, []);
-
-  const trialDaysLeft = initialProfile.trialEndsAt
-    ? Math.max(
-        0,
-        Math.ceil(
-          (new Date(initialProfile.trialEndsAt).getTime() - Date.now()) /
-            (1000 * 60 * 60 * 24)
-        )
-      )
-    : null;
 
   function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -176,34 +159,42 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
     }
   }
 
-  async function handleSubmitBankTransfer(e: React.FormEvent) {
+  async function handleSubmitCustomSetup(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedPlan) return;
     setSubmittingPay(true);
     setPayError(null);
     setPayMsg(null);
+
+    const combinedNote = [
+      desiredDomain.trim() ? `Domain: ${desiredDomain.trim()}` : "",
+      note.trim(),
+    ]
+      .filter(Boolean)
+      .join(" | ");
+
     try {
       const res = await fetch("/api/v1/tenant/payment-requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          planCode: selectedPlan,
-          billingCycle,
+          planCode: "enterprise",
+          billingCycle: "onetime",
           senderName: senderName.trim(),
           referenceNo: referenceNo.trim() || undefined,
-          note: note.trim() || undefined,
+          note: combinedNote || undefined,
         }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setPayError(json?.error?.message ?? "Ödeme bildirimi gönderilemedi.");
+        setPayError(json?.error?.message ?? "Özel kurulum bildirimi gönderilemedi.");
         return;
       }
       setPaymentRequests((prev) => [json.request, ...prev]);
       setPayMsg(
-        "Havale / EFT ödeme bildiriminiz alındı! Yönetici kontrolünden hemen sonra paketiniz aktif edilecektir."
+        "Firmanıza Özel İşbirik kurulum ve ödeme bildiriminiz alındı! Ekibimiz en kısa sürede sizinle iletişime geçip kendi domain & hostinginize kurulumu başlatacaktır."
       );
-      setSelectedPlan(null);
+      setShowOrderForm(false);
+      setDesiredDomain("");
       setReferenceNo("");
       setNote("");
     } catch {
@@ -218,13 +209,6 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
     setCopiedIban(true);
     setTimeout(() => setCopiedIban(false), 2000);
   }
-
-  const selectedPlanDef = selectedPlan
-    ? BILLING_PLANS.find((p) => p.code === selectedPlan) ?? null
-    : null;
-  const selectedAmount = selectedPlan
-    ? getPlanAmount(selectedPlan, billingCycle)
-    : 0;
 
   return (
     <div className="space-y-6">
@@ -357,56 +341,27 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
         </form>
       </div>
 
-      {/* Subscription & Havale/EFT Card */}
+      {/* Free Cloud + Dedicated Own-Domain & Hosting Package Card */}
       <div className="rounded-xl border hairline bg-white p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b hairline">
           <div>
             <h2 className="text-[17px] font-semibold text-[#141413] flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-[#C2592B]" />
-              Abonelik &amp; Paket Yönetimi
+              <Sparkles className="w-4 h-4 text-[#C2592B]" />
+              İşbirik Paketiniz &amp; Firmanıza Özel Kurulum
             </h2>
             <p className="text-[12px] text-[#78716C] mt-0.5">
-              Aktif Paket:{" "}
-              <strong className="text-[#141413]">
-                {PLAN_NAMES[initialProfile.planCode] ?? initialProfile.planCode}
+              Aktif Durum:{" "}
+              <strong className="text-[#0F3D2E]">
+                {isCustomActive
+                  ? "Firmanıza Özel İşbirik (Aktif)"
+                  : "İşbirik Bulut — Sonsuza Kadar Ücretsiz"}
               </strong>
-              {trialDaysLeft !== null && (
-                <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded bg-[#C2592B]/12 text-[#C2592B] font-medium">
-                  {trialDaysLeft} gün kaldı
-                </span>
-              )}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#EFECE6] border hairline">
-              <button
-                type="button"
-                onClick={() => setBillingCycle("monthly")}
-                className={`px-3 py-1 rounded text-[11.5px] font-medium cursor-pointer transition ${
-                  billingCycle === "monthly"
-                    ? "bg-white text-[#141413] shadow-xs"
-                    : "text-[#57534E]"
-                }`}
-              >
-                Aylık
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle("annual")}
-                className={`px-3 py-1 rounded text-[11.5px] font-medium cursor-pointer transition ${
-                  billingCycle === "annual"
-                    ? "bg-white text-[#0F3D2E] font-semibold shadow-xs"
-                    : "text-[#57534E]"
-                }`}
-              >
-                Yıllık (%20 İndirim)
-              </button>
-            </div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] text-[#0F3D2E] bg-[#0F3D2E]/8 border border-[#0F3D2E]/20 px-3 py-1.5 rounded-md font-medium">
-              <Landmark className="w-3.5 h-3.5" />
-              Havale / EFT / FAST ile Ödeme
-            </div>
+          <div className="inline-flex items-center gap-1.5 text-[11px] text-[#0F3D2E] bg-[#0F3D2E]/8 border border-[#0F3D2E]/20 px-3 py-1.5 rounded-md font-medium self-start">
+            <Landmark className="w-3.5 h-3.5" />
+            Havale / EFT / FAST ile Özel Kurulum
           </div>
         </div>
 
@@ -422,26 +377,139 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
           </div>
         )}
 
-        {/* HAVALE / EFT PAYMENT FORM DRAWER */}
-        {selectedPlanDef && (
+        <div className="grid md:grid-cols-2 gap-4">
+          {/* Free Cloud Card */}
+          <div className="rounded-xl border hairline bg-[#FAF9F6] p-5 flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[15.5px] font-semibold text-[#141413]">
+                  İşbirik Bulut
+                </h3>
+                <span className="text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-[#0F3D2E]/10 text-[#0F3D2E]">
+                  {isCustomActive ? "Dahil" : "Aktif · Ücretsiz"}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-[28px] font-bold font-mono text-[#0F3D2E]">
+                  ₺0
+                </span>
+                <span className="text-[12px] text-[#78716C]">
+                  / sonsuza kadar ücretsiz
+                </span>
+              </div>
+              <p className="text-[12px] text-[#57534E]">
+                Tüm sektörel iş takip modüllerini bulutta sınırsız ve ücretsiz kullanın.
+              </p>
+              <ul className="space-y-1.5 text-[12px] text-[#57534E] pt-1">
+                {[
+                  "36+ sektör şablonu + AI kurulum & sınırsız iş emri",
+                  "Borç Defteri, Çek/Senet, Günlük Kasa, Stok & Reçete",
+                  "PDF Teklif/İş Emri + WhatsApp müşteri takip linki",
+                  "Excel/CSV toplu aktarım & tek tıkla tam yedekleme",
+                ].map((f) => (
+                  <li key={f} className="flex items-start gap-2">
+                    <span className="text-[#0F3D2E] font-bold">✓</span>
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="py-2 text-center rounded-md bg-white border hairline text-[12px] font-medium text-[#57534E]">
+              {isCustomActive ? "Bulut Özellikleri Dahil" : "Mevcut Ücretsiz Paketiniz"}
+            </div>
+          </div>
+
+          {/* Dedicated Custom Setup Card */}
+          <div className="rounded-xl border-2 border-[#0F3D2E] bg-[#0F3D2E] text-[#FAF9F6] p-5 flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-[15.5px] font-semibold flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#E69A73]" />
+                  Firmanıza Özel İşbirik
+                </h3>
+                <span className="text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-[#C2592B] text-white">
+                  Kendi Domain &amp; Hostinginizde
+                </span>
+              </div>
+              <div className="flex flex-wrap items-baseline gap-1.5">
+                <span className="text-[28px] font-bold font-mono">
+                  ₺{CUSTOM_SETUP_PRICE.toLocaleString("tr-TR")}
+                </span>
+                <span className="text-[12px] text-[#D7E4DE]">
+                  / tek seferlik kurulum + 1 yıl destek
+                </span>
+              </div>
+              <p className="text-[12px] text-[#D7E4DE]">
+                İşbirik&rsquo;i tamamen firmanızın adına, kendi alan adınıza ve kendi
+                hosting/sunucunuza özel hale getirelim.
+              </p>
+              <div className="grid sm:grid-cols-2 gap-2 text-[11.5px]">
+                <div className="rounded-lg bg-white/10 p-2.5 flex items-center gap-2">
+                  <Globe className="w-3.5 h-3.5 text-[#E69A73] shrink-0" />
+                  <span>panel.firmaniz.com</span>
+                </div>
+                <div className="rounded-lg bg-white/10 p-2.5 flex items-center gap-2">
+                  <Server className="w-3.5 h-3.5 text-[#E69A73] shrink-0" />
+                  <span>Kendi Hosting/Sunucunuz</span>
+                </div>
+              </div>
+              <ul className="space-y-1.5 text-[12px] text-[#F2F6F4] pt-1">
+                {[
+                  "Kendi alan adınız ve kendi logonuzla %100 kurumsal görünüm",
+                  "Firmanızın özel ihtiyaçlarına göre ek menü, alan ve rapor uyarlaması",
+                  "Buluttaki tüm müşteri ve iş kayıtlarınızın eksiksiz taşınması",
+                  "Ömür boyu veri mülkiyeti + 1 yıl birebir WhatsApp teknik destek",
+                ].map((f) => (
+                  <li key={f} className="flex items-start gap-2">
+                    <span className="text-[#E69A73] font-bold">✓</span>
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              disabled={isCustomActive}
+              onClick={() => {
+                setShowOrderForm((v) => !v);
+                setPayMsg(null);
+                setPayError(null);
+              }}
+              className={`w-full py-2.5 rounded-lg text-[12.5px] font-semibold transition cursor-pointer ${
+                isCustomActive
+                  ? "bg-white/20 text-white/80 cursor-default"
+                  : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-white"
+              }`}
+            >
+              {isCustomActive
+                ? "Firmanıza Özel Paket Aktif"
+                : showOrderForm
+                  ? "Formu Kapat"
+                  : "Size Özel Hale Getirelim — Kurulum & Ödeme Bildir"}
+            </button>
+          </div>
+        </div>
+
+        {/* HAVALE / EFT & CUSTOM SETUP REQUEST FORM */}
+        {showOrderForm && !isCustomActive && (
           <form
-            onSubmit={handleSubmitBankTransfer}
+            onSubmit={handleSubmitCustomSetup}
             className="rounded-xl border-2 border-[#0F3D2E]/30 bg-[#FAF9F6] p-5 space-y-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b hairline">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-[#C2592B]">
-                  Havale / EFT / FAST Ödeme Bildirimi
+                  Firmanıza Özel İşbirik · Havale / EFT Bildirimi
                 </div>
-                <h3 className="text-[16px] font-semibold text-[#141413] mt-0.5">
-                  {selectedPlanDef.name} Paketi (
-                  {billingCycle === "annual" ? "Yıllık — %20 İndirimli" : "Aylık"})
+                <h3 className="text-[15.5px] font-semibold text-[#141413] mt-0.5">
+                  Kendi Domain &amp; Hostinginizde Anahtar Teslim Kurulum
                 </h3>
               </div>
               <div className="text-right">
-                <div className="text-[11px] text-[#78716C]">Ödenecek Tutar</div>
+                <div className="text-[11px] text-[#78716C]">Tek Seferlik Kurulum</div>
                 <div className="text-[22px] font-bold font-mono text-[#0F3D2E]">
-                  ₺{selectedAmount.toLocaleString("tr-TR")}
+                  ₺{CUSTOM_SETUP_PRICE.toLocaleString("tr-TR")}
                 </div>
               </div>
             </div>
@@ -479,7 +547,7 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
               )}
             </div>
 
-            <div className="grid md:grid-cols-3 gap-3">
+            <div className="grid md:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11.5px] font-semibold text-[#57534E] mb-1">
                   Gönderen Ad Soyad / Firma Unvanı *
@@ -488,7 +556,18 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                   required
                   value={senderName}
                   onChange={(e) => setSenderName(e.target.value)}
-                  placeholder="Havale yapan hesap adı"
+                  placeholder="Havale yapan hesap veya firma adı"
+                  className="w-full rounded-md border hairline bg-white px-3 py-2 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11.5px] font-semibold text-[#57534E] mb-1">
+                  Kurulmasını İstediğiniz Domain (Örn. panel.firmaniz.com)
+                </label>
+                <input
+                  value={desiredDomain}
+                  onChange={(e) => setDesiredDomain(e.target.value)}
+                  placeholder="panel.firmaniz.com"
                   className="w-full rounded-md border hairline bg-white px-3 py-2 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
                 />
               </div>
@@ -505,12 +584,12 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
               </div>
               <div>
                 <label className="block text-[11.5px] font-semibold text-[#57534E] mb-1">
-                  Açıklama / Fatura Notu (Opsiyonel)
+                  Firmanıza Özel İstekler / İletişim Telefonu
                 </label>
                 <input
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Örn. Vergi no veya telefon"
+                  placeholder="Örn. Özel modül isteğimiz + 05XX..."
                   className="w-full rounded-md border hairline bg-white px-3 py-2 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
                 />
               </div>
@@ -519,7 +598,7 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => setSelectedPlan(null)}
+                onClick={() => setShowOrderForm(false)}
                 className="text-[12px] text-[#78716C] hover:text-[#141413] cursor-pointer"
               >
                 Vazgeç
@@ -532,96 +611,17 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                 <Send className="w-3.5 h-3.5" />
                 {submittingPay
                   ? "Gönderiliyor..."
-                  : "Havale / EFT Ödeme Bildirimini Gönder"}
+                  : "Özel Kurulum & Ödeme Bildirimini Gönder"}
               </button>
             </div>
           </form>
         )}
 
-        <div className="grid md:grid-cols-3 gap-4">
-          {BILLING_PLANS.map((pkg) => {
-            const isCurrent = initialProfile.planCode === pkg.code;
-            const displayPrice =
-              billingCycle === "annual"
-                ? pkg.annualMonthlyEquivalent
-                : pkg.monthlyPrice;
-            const isSelected = selectedPlan === pkg.code;
-            return (
-              <div
-                key={pkg.code}
-                className={`rounded-xl border p-5 flex flex-col justify-between space-y-4 ${
-                  isSelected
-                    ? "border-[#C2592B] ring-2 ring-[#C2592B]/20 bg-[#C2592B]/[0.02]"
-                    : pkg.highlighted
-                      ? "border-[#0F3D2E] bg-[#0F3D2E]/[0.02]"
-                      : "hairline bg-white"
-                }`}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-[15px] font-semibold text-[#141413]">
-                      {pkg.name}
-                    </h3>
-                    {pkg.highlighted && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded bg-[#0F3D2E] text-[#FAF9F6]">
-                        <Sparkles className="w-3 h-3" /> En Popüler
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-[26px] font-bold font-mono text-[#141413]">
-                        ₺{displayPrice.toLocaleString("tr-TR")}
-                      </span>
-                      <span className="text-[12px] text-[#78716C]">/ay</span>
-                    </div>
-                    {billingCycle === "annual" && (
-                      <div className="text-[11px] text-[#0F3D2E] font-medium">
-                        Yıllık tek ödeme: ₺{pkg.annualTotalPrice.toLocaleString("tr-TR")}
-                      </div>
-                    )}
-                  </div>
-                  <p className="text-[12px] text-[#57534E]">{pkg.desc}</p>
-                  <ul className="space-y-1.5 text-[12px] text-[#57534E] pt-1">
-                    {pkg.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2">
-                        <span className="text-[#0F3D2E] font-bold">✓</span>
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={isCurrent}
-                  onClick={() => {
-                    setSelectedPlan(pkg.code);
-                    setPayMsg(null);
-                    setPayError(null);
-                  }}
-                  className={`w-full py-2 rounded-md text-[12px] font-medium transition cursor-pointer ${
-                    isCurrent
-                      ? "bg-[#E7E5E4] text-[#78716C] cursor-default"
-                      : pkg.highlighted
-                        ? "bg-[#0F3D2E] hover:bg-[#0B2E22] text-[#FAF9F6]"
-                        : "border hairline hover:bg-[#FAF9F6] text-[#141413]"
-                  }`}
-                >
-                  {isCurrent
-                    ? "Mevcut Paketiniz"
-                    : `Havale / EFT ile ${pkg.name} Al`}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-
         {/* TENANT PAYMENT REQUEST HISTORY */}
         {paymentRequests.length > 0 && (
           <div className="pt-4 border-t hairline space-y-2.5">
             <h3 className="text-[13.5px] font-semibold text-[#141413]">
-              Gönderdiğiniz Havale / EFT Bildirimleri
+              Özel Kurulum &amp; Havale / EFT Bildirimleriniz
             </h3>
             <div className="divide-y divide-[#E7E5E4] rounded-lg border hairline bg-[#FAF9F6]">
               {paymentRequests.map((req) => (
@@ -634,7 +634,7 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                       {PLAN_LABELS[req.planCode] ?? req.planCode}
                     </span>{" "}
                     <span className="text-[#78716C]">
-                      ({req.billingCycle === "annual" ? "Yıllık" : "Aylık"}) ·{" "}
+                      ·{" "}
                       <strong className="font-mono text-[#141413]">
                         ₺{req.amount.toLocaleString("tr-TR")}
                       </strong>
@@ -644,9 +644,14 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                       {req.referenceNo ? ` · Ref: ${req.referenceNo}` : ""} ·{" "}
                       {new Date(req.createdAt).toLocaleString("tr-TR")}
                     </div>
-                    {req.adminNote && (
+                    {req.note && (
                       <div className="text-[11px] text-[#57534E] mt-0.5">
-                        Yönetici Notu: {req.adminNote}
+                        Not: {req.note}
+                      </div>
+                    )}
+                    {req.adminNote && (
+                      <div className="text-[11px] text-[#0F3D2E] mt-0.5 font-medium">
+                        Yönetici Yanıtı: {req.adminNote}
                       </div>
                     )}
                   </div>
@@ -654,7 +659,7 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                     {req.status === "PENDING" && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F59E0B]/15 text-[#B45309] font-semibold text-[11px]">
                         <Clock className="w-3 h-3" />
-                        Onay Bekliyor
+                        İnceleniyor
                       </span>
                     )}
                     {req.status === "APPROVED" && (

@@ -1,76 +1,27 @@
-export type PaidPlanCode = "starter" | "pro" | "enterprise";
-export type BillingCycle = "monthly" | "annual";
+export type PaidPlanCode = "enterprise" | "starter" | "pro";
+export type BillingCycle = "onetime" | "monthly" | "annual";
 
-export interface BillingPlanDef {
-  code: PaidPlanCode;
-  name: string;
-  monthlyPrice: number;
-  /** Total annual payment (12 months with 20% discount) */
-  annualTotalPrice: number;
-  /** Effective monthly price when billed annually */
-  annualMonthlyEquivalent: number;
-  highlighted?: boolean;
-  desc: string;
-  features: string[];
-}
-
-export const BILLING_PLANS: BillingPlanDef[] = [
-  {
-    code: "starter",
-    name: "Başlangıç",
-    monthlyPrice: 390,
-    annualMonthlyEquivalent: 312,
-    annualTotalPrice: 3744,
-    desc: "Tek kişilik atölye ve esnaf işletmeleri için temel iş takibi.",
-    features: [
-      "1-2 Kullanıcı",
-      "Sektöre Özel İş Emirleri & Müşteri Takibi",
-      "WhatsApp Canlı Sipariş Linki",
-      "PDF Teklif & İş Emri Çıktısı",
-    ],
-  },
-  {
-    code: "pro",
-    name: "Atölye Pro",
-    monthlyPrice: 790,
-    annualMonthlyEquivalent: 632,
-    annualTotalPrice: 7584,
-    highlighted: true,
-    desc: "Büyüyen imalat, servis ve montaj ekipleri için eksiksiz mini-ERP.",
-    features: [
-      "10 Kullanıcıya Kadar Ekip & Rol Yetkilendirme",
-      "Sınırsız AI Sektör Uyarlama & Özel Kayıt Modülleri",
-      "Stok, Reçete, Maliyet & Kârlılık Analizi",
-      "Önce/Sonra Fotoğraf + Dijital Teslim Onayı",
-    ],
-  },
-  {
-    code: "enterprise",
-    name: "Kurumsal",
-    monthlyPrice: 1890,
-    annualMonthlyEquivalent: 1512,
-    annualTotalPrice: 18144,
-    desc: "Çok şubeli, kendi alan adı veya kendi sunucusunda tam kontrol isteyen işletmeler.",
-    features: [
-      "Sınırsız Kullanıcı & Gelişmiş Denetim Kaydı",
-      "Kendi Alan Adı (panel.firmaniz.com) & Özel Sunucu Kurulumu",
-      "Öncelikli WhatsApp / Telefon Destek Hattı",
-      "Excel/CSV Toplu Aktarım & Tam Yedekleme Desteği",
-    ],
-  },
-];
+export const CUSTOM_SETUP_PRICE = 14900;
 
 export const PLAN_LABELS: Record<string, string> = {
-  trial: "Deneme (14 Gün)",
-  starter: "Başlangıç",
-  pro: "Atölye Pro",
-  enterprise: "Kurumsal",
+  trial: "İşbirik Bulut (Ücretsiz)",
+  free: "İşbirik Bulut (Ücretsiz)",
+  starter: "İşbirik Bulut (Ücretsiz)",
+  pro: "İşbirik Bulut (Ücretsiz)",
+  enterprise: "Firmanıza Özel Kurulum",
 };
 
 export function getPlanAmount(planCode: PaidPlanCode, cycle: BillingCycle): number {
-  const plan = BILLING_PLANS.find((p) => p.code === planCode);
-  if (!plan) return 0;
-  return cycle === "annual" ? plan.annualTotalPrice : plan.monthlyPrice;
+  if (planCode === "enterprise") {
+    return CUSTOM_SETUP_PRICE;
+  }
+  if (planCode === "pro") {
+    return cycle === "annual" ? 7584 : 790;
+  }
+  if (planCode === "starter") {
+    return cycle === "annual" ? 3744 : 390;
+  }
+  return CUSTOM_SETUP_PRICE;
 }
 
 export function getBankTransferInfo() {

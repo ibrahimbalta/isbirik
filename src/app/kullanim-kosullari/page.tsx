@@ -30,13 +30,15 @@ export default function KullanimKosullariPage() {
 
       <section className="space-y-2">
         <h2 className="text-[17px] font-semibold text-[#141413]">
-          2. 14 Günlük Ücretsiz Deneme ve Abonelik
+          2. Ücretsiz Bulut Kullanımı ve Özel Kurulum Paketi
         </h2>
         <p>
-          Yeni oluşturulan her işletme hesabı <strong>14 gün boyunca ücretsiz</strong>{" "}
-          deneme hakkına sahiptir. Deneme süresi boyunca kredi kartı zorunlu
-          değildir. Deneme bitiminde dilediğiniz paketi seçerek devam edebilir
-          veya hiçbir ek ücret ödemeden hesabınızı sonlandırabilirsiniz.
+          İşbirik Bulut üzerindeki temel ve sektörel iş takip özellikleri{" "}
+          <strong>ücretsiz</strong> olarak sunulur ve kredi kartı zorunlu
+          değildir. İşletmeler diledikleri zaman{" "}
+          <strong>Firmanıza Özel İşbirik (Kendi Domain &amp; Hosting)</strong>{" "}
+          paketini talep ederek sistemin kendi kurumsal alan adlarına ve
+          sunucularına özel olarak kurulmasını isteyebilirler.
         </p>
       </section>
 

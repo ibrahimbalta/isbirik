@@ -693,8 +693,8 @@ export default function HomePage() {
                 İşletmene özel yönetim panelini bugün 30 saniyede kur.
               </h2>
               <p className="text-[14px] text-[#D7E4DE]">
-                14 gün ücretsiz dene. Kredi kartı gerekmez, istediğin zaman iptal
-                edebilirsin.
+                İşbirik Bulut tüm sektörler için sonsuza kadar ücretsizdir.
+                İstersen kendi domain ve hostingine firmana özel kuralım.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">

@@ -62,10 +62,10 @@ interface Props {
 }
 
 const PLAN_LABELS: Record<string, string> = {
-  trial: "Deneme (14 Gün)",
-  starter: "Başlangıç",
-  pro: "Atölye Pro",
-  enterprise: "Kurumsal",
+  trial: "Bulut (Ücretsiz)",
+  starter: "Bulut (Ücretsiz)",
+  pro: "Bulut (Ücretsiz)",
+  enterprise: "Firmanıza Özel Kurulum",
 };
 
 export function SuperAdminDashboard({
@@ -495,7 +495,11 @@ export function SuperAdminDashboard({
                           {PLAN_LABELS[req.planCode] ?? req.planCode}
                         </span>
                         <div className="text-[11px] text-[#78716C]">
-                          {req.billingCycle === "annual" ? "Yıllık (365g)" : "Aylık (30g)"}
+                          {req.billingCycle === "onetime"
+                            ? "Tek Seferlik Özel Kurulum (1 Yıl Destek)"
+                            : req.billingCycle === "annual"
+                              ? "Yıllık (365g)"
+                              : "Aylık (30g)"}
                         </div>
                       </td>
                       <td className="py-3 px-4 font-mono font-bold text-[#0F3D2E]">

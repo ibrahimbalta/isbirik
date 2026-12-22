@@ -60,7 +60,10 @@ export async function PATCH(
     const now = new Date();
 
     if (parsed.data.action === "APPROVE") {
-      const durationDays = existing.billingCycle === "annual" ? 365 : 30;
+      const durationDays =
+        existing.billingCycle === "annual" || existing.billingCycle === "onetime"
+          ? 365
+          : 30;
       const nextEndsAt = new Date(
         now.getTime() + durationDays * 24 * 60 * 60 * 1000
       );
