@@ -1115,14 +1115,14 @@ export function DynamicWorkspaceShell({
           {/* Executive Workspace Header & Quick Action Strip */}
           <div className="rounded-2xl bg-gradient-to-r from-[#0F3D2E] via-[#134B39] to-[#1A5D47] text-[#FAF9F6] p-5 sm:p-6 shadow-[0_12px_32px_-16px_rgba(15,61,46,0.45)] flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 text-[11px] font-medium text-[#A7F3D0]">
+              <div className="inline-flex items-center gap-2 text-[11.5px] font-medium text-[#A7F3D0]">
                 <span className="w-2 h-2 rounded-full bg-[#34D399]" />
                 <span>{blueprint.displayName}</span>
                 <span className="opacity-50">·</span>
-                <span className="opacity-80">v{configVersion} · {workOrders.length} kayıt</span>
+                <span className="opacity-85">Toplam {workOrders.length} iş kaydı</span>
               </div>
-              <h1 className="text-[20px] sm:text-[22px] font-bold tracking-[-0.02em]">
-                {tenantName} — Yönetim Paneli
+              <h1 className="text-[21px] sm:text-[24px] font-bold tracking-[-0.02em]">
+                {tenantName}
               </h1>
               <div className="flex flex-wrap items-center gap-2 pt-1 text-[11.5px]">
                 {overdueOrders.length > 0 && (
@@ -1159,10 +1159,10 @@ export function DynamicWorkspaceShell({
               <button
                 type="button"
                 onClick={() => setShowQuickAdd(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white text-[13px] font-semibold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#C2592B] hover:bg-[#D16434] text-white text-[13.5px] font-semibold shadow-sm transition cursor-pointer"
               >
-                <Zap className="w-4 h-4 text-amber-300" />
-                Hızlı Kayıt
+                <Zap className="w-4 h-4 text-amber-200" />
+                10 Saniyede İş Aç
               </button>
               <button
                 type="button"
@@ -1170,13 +1170,90 @@ export function DynamicWorkspaceShell({
                   setActiveNav("work_orders");
                   setShowNewOrderForm((v) => !v);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#C2592B] hover:bg-[#D16434] text-white text-[13px] font-semibold shadow-sm transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-[13px] font-semibold transition cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                Yeni {blueprint.terminology.workOrder}
+                Detaylı {blueprint.terminology.workOrder}
               </button>
             </div>
           </div>
+
+          {/* 4 Büyük Esnaf Dostu Hızlı İşlem Butonu (Mobil & Masaüstü Tek Dokunuş) */}
+          {(activeNav === "dashboard" || activeNav === "work_orders") && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => setShowQuickAdd(true)}
+                className="flex items-center gap-3 p-3.5 sm:p-4 rounded-xl bg-white border-2 border-[#0F3D2E]/15 hover:border-[#0F3D2E] shadow-xs transition text-left cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#0F3D2E] text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <Plus className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-bold text-[#141413] leading-tight">
+                    Yeni İş Aç
+                  </div>
+                  <div className="text-[11px] text-[#78716C] truncate mt-0.5">
+                    Hızlı kayıt ekle
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveNav("debt_ledger")}
+                className="flex items-center gap-3 p-3.5 sm:p-4 rounded-xl bg-white border-2 border-[#C2592B]/15 hover:border-[#C2592B] shadow-xs transition text-left cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#C2592B] text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <BookOpenCheck className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-bold text-[#141413] leading-tight">
+                    Tahsilat &amp; Borç
+                  </div>
+                  <div className="text-[11px] text-[#78716C] truncate mt-0.5">
+                    Veresiye defteri
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveNav("customers")}
+                className="flex items-center gap-3 p-3.5 sm:p-4 rounded-xl bg-white border-2 border-sky-600/15 hover:border-sky-600 shadow-xs transition text-left cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-bold text-[#141413] leading-tight">
+                    Müşteriler
+                  </div>
+                  <div className="text-[11px] text-[#78716C] truncate mt-0.5">
+                    {customers.length} kayıtlı kişi
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveNav("quotes")}
+                className="flex items-center gap-3 p-3.5 sm:p-4 rounded-xl bg-white border-2 border-violet-600/15 hover:border-violet-600 shadow-xs transition text-left cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-bold text-[#141413] leading-tight">
+                    Teklif &amp; PDF
+                  </div>
+                  <div className="text-[11px] text-[#78716C] truncate mt-0.5">
+                    Logolu fiyat ver
+                  </div>
+                </div>
+              </button>
+            </div>
+          )}
 
           {/* Günlük "Bugün Ne Var?" Özeti */}
           {(activeNav === "dashboard" || activeNav === "work_orders") && (
@@ -2304,22 +2381,22 @@ export function DynamicWorkspaceShell({
         </div>
       )}
 
-      {/* Mobile Fixed Bottom Navigation Bar (PWA Thumb-Friendly) */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t hairline grid grid-cols-5 h-16 px-1">
+      {/* Mobile Fixed Bottom Navigation Bar (PWA Thumb-Friendly with Raised + Add) */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/98 backdrop-blur-md border-t hairline shadow-[0_-6px_24px_-12px_rgba(20,20,19,0.2)] grid grid-cols-5 h-[68px] px-1">
         <button
           type="button"
           onClick={() => {
             setActiveNav("dashboard");
             setMobileMenuOpen(false);
           }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${
             activeNav === "dashboard" || activeNav === "work_orders"
-              ? "text-[#0F3D2E] font-semibold"
+              ? "text-[#0F3D2E] font-bold"
               : "text-[#78716C]"
           }`}
         >
-          <LayoutDashboard className="w-4 h-4" />
-          <span>Panel</span>
+          <LayoutDashboard className="w-5 h-5" />
+          <span>İşlerim</span>
         </button>
         <button
           type="button"
@@ -2327,29 +2404,27 @@ export function DynamicWorkspaceShell({
             setActiveNav("debt_ledger");
             setMobileMenuOpen(false);
           }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${
             activeNav === "debt_ledger"
-              ? "text-[#C2592B] font-semibold"
+              ? "text-[#C2592B] font-bold"
               : "text-[#78716C]"
           }`}
         >
-          <BookOpenCheck className="w-4 h-4" />
-          <span>Borç Defteri</span>
+          <BookOpenCheck className="w-5 h-5" />
+          <span>Borçlar</span>
         </button>
         <button
           type="button"
           onClick={() => {
-            setActiveNav("analytics");
             setMobileMenuOpen(false);
+            setShowQuickAdd(true);
           }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium cursor-pointer ${
-            activeNav === "analytics"
-              ? "text-[#0F3D2E] font-semibold"
-              : "text-[#78716C]"
-          }`}
+          className="flex flex-col items-center justify-center gap-0.5 cursor-pointer"
         >
-          <BarChart3 className="w-4 h-4" />
-          <span>Analiz</span>
+          <span className="-mt-5 w-12 h-12 rounded-full bg-[#C2592B] hover:bg-[#A64820] text-white shadow-lg border-4 border-[#FAF9F6] flex items-center justify-center">
+            <Plus className="w-6 h-6" />
+          </span>
+          <span className="text-[10.5px] font-bold text-[#C2592B]">İş Ekle</span>
         </button>
         <button
           type="button"
@@ -2357,21 +2432,21 @@ export function DynamicWorkspaceShell({
             setActiveNav("finance");
             setMobileMenuOpen(false);
           }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${
             activeNav === "finance"
-              ? "text-[#0F3D2E] font-semibold"
+              ? "text-[#0F3D2E] font-bold"
               : "text-[#78716C]"
           }`}
         >
-          <Wallet className="w-4 h-4" />
-          <span>Finans</span>
+          <Wallet className="w-5 h-5" />
+          <span>Kasa</span>
         </button>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium text-[#57534E] cursor-pointer"
+          className="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-[#57534E] cursor-pointer"
         >
-          <Menu className="w-4 h-4" />
+          <Menu className="w-5 h-5" />
           <span>Menü</span>
         </button>
       </nav>

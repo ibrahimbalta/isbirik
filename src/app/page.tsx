@@ -146,21 +146,22 @@ export default function HomePage() {
             <div className="lg:col-span-6 space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border hairline text-[12px] font-medium text-[#57534E]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C2592B]" />
-                <span>Türkiye’nin İmalat, Atölye ve Servis KOBİ’leri İçin</span>
+                <span>60+ Sektöre Özel · Bulutta Sonsuza Kadar Ücretsiz</span>
               </div>
 
-              <h1 className="text-[36px] sm:text-[50px] font-bold tracking-[-0.035em] leading-[1.06] text-[#141413]">
-                Herkese aynı karmaşık ekran değil.{" "}
+              <h1 className="text-[34px] sm:text-[48px] font-bold tracking-[-0.035em] leading-[1.08] text-[#141413]">
+                Defteri, Excel&rsquo;i ve WhatsApp karmaşasını bırakın.{" "}
                 <span className="font-serif-editorial font-normal italic text-[#0F3D2E] tracking-[-0.01em]">
-                  Sektörünün dilinde
+                  Sektörünüze özel
                 </span>{" "}
-                çalışan panel.
+                paneliniz 30 saniyede hazır.
               </h1>
 
               <p className="text-[15.5px] leading-[1.65] text-[#57534E]">
-                Mobilya imalatçısı ölçü, kesim ve montaj; soba üreticisi model
-                reçetesi, sac stoğu ve bayi sevkiyatı görür. İşbirik, faaliyet
-                alanına göre yönetim panelini 30 saniyede kurar.
+                Mobilyacı ölçü ve montaj, oto servis plaka ve bakım, sobacı reçete
+                ve sevkiyat görür. Bilgisayar uzmanlığı gerekmez: telefonunuzdan
+                10 saniyede iş açın, borç defterinizi ve kasanızı tek ekrandan
+                kolayca yönetin.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -183,15 +184,15 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-[#78716C] pt-1">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#0F3D2E]" />
-                  Kredi kartı gerekmez
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#0F3D2E]" />
-                  PostgreSQL RLS izolasyonu
+                  Bulutta sonsuza kadar ücretsiz
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Smartphone className="w-3.5 h-3.5 text-[#0F3D2E]" />
-                  Telefona PWA kurulur
+                  Telefondan çok kolay kullanım
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#0F3D2E]" />
+                  60+ hazır Türk KOBİ sektörü
                 </span>
               </div>
             </div>
@@ -246,18 +247,18 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-[#E5E2DC]">
           <div className="py-7 pr-6">
             <div className="text-[28px] font-bold tabular text-[#0F3D2E]">
-              30 sn
+              60+
             </div>
             <div className="text-[12.5px] text-[#57534E] mt-1">
-              Sektörüne özel panelin hazırlanma süresi
+              Hazır Türk KOBİ sektör şablonu + yapay zekâ uyarlama
             </div>
           </div>
           <div className="py-7 px-6">
             <div className="text-[28px] font-bold tabular text-[#141413]">
-              %100
+              10 sn
             </div>
             <div className="text-[12.5px] text-[#57534E] mt-1">
-              Veritabanı seviyesinde (RLS) kiracı izolasyonu
+              Telefondan yeni iş emri ve müşteri kaydı açma süresi
             </div>
           </div>
           <div className="py-7 px-6">
@@ -265,7 +266,7 @@ export default function HomePage() {
               Tek Tık
             </div>
             <div className="text-[12.5px] text-[#57534E] mt-1">
-              WhatsApp canlı sipariş takip linki ve PDF çıktı
+              WhatsApp canlı sipariş takip linki ve logolu PDF teklif
             </div>
           </div>
           <div className="py-7 pl-6">
@@ -273,7 +274,66 @@ export default function HomePage() {
               0 ₺
             </div>
             <div className="text-[12.5px] text-[#57534E] mt-1">
-              Danışmanlık veya uzun ERP kurulum maliyeti
+              Bulutta sonsuza kadar ücretsiz kullanım — kart gerekmez
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* BEFORE VS AFTER: NEDEN İŞBİRİK? */}
+      <section className="py-16 sm:py-20 bg-[#FAF9F6] border-b hairline">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-10">
+          <div className="max-w-2xl space-y-2">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C2592B]">
+              Neden İşbirik?
+            </div>
+            <h2 className="text-[28px] sm:text-[36px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#141413]">
+              İşletmenizdeki dağınıklığı 1 günde düzene sokun.
+            </h2>
+            <p className="text-[14.5px] text-[#57534E]">
+              Karmaşık muhasebe programlarını öğrenmeye uğraşmayın. İşbirik,
+              atölyedeki ustanın da işletme sahibinin de telefonda 1 dakikada
+              kavrayacağı kadar sade tasarlandı.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="rounded-2xl border hairline bg-white p-6 sm:p-7 space-y-4">
+              <div className="inline-flex items-center gap-2 text-[12px] font-semibold text-[#C2592B] bg-[#C2592B]/10 px-3 py-1 rounded-full">
+                Eski Düzen (Defter, WhatsApp &amp; Dağınık Excel)
+              </div>
+              <ul className="space-y-3 text-[13.5px] text-[#57534E]">
+                {[
+                  "Ölçüler, müşteri notları ve fiyatlar farklı defter ve WhatsApp sohbetlerinde kaybolur.",
+                  "Müşteri günde 3 kez arayıp 'Benim işim ne durumda?' diye sorar.",
+                  "Kimin ne kadar borcu kaldığı ve yaklaşan çek/senet vadeleri gözden kaçar.",
+                  "Teklif hazırlamak için bilgisayarda Word/Excel ile yarım saat uğraşılır.",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <span className="text-[#C2592B] font-bold mt-0.5">✕</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border-2 border-[#0F3D2E] bg-[#0F3D2E] text-[#FAF9F6] p-6 sm:p-7 space-y-4 shadow-[0_18px_44px_-24px_rgba(15,61,46,0.5)]">
+              <div className="inline-flex items-center gap-2 text-[12px] font-semibold text-[#86EFAC] bg-white/10 px-3 py-1 rounded-full">
+                İşbirik Düzeni (Tek Ekran, Mobil &amp; Ücretsiz)
+              </div>
+              <ul className="space-y-3 text-[13.5px] text-[#F2F6F4]">
+                {[
+                  "Her iş, fotoğrafı, ölçüsü, plakası ve tutarıyla tek kartta — cebinizde.",
+                  "Aşama değişince müşteriye tek tıkla WhatsApp canlı takip linki gider.",
+                  "Sabah paneli açınca 'Bugün Ne Var?' kutusu teslimleri, gecikenleri ve alacakları gösterir.",
+                  "Kendi logonuz ve IBAN’ınızla 15 saniyede profesyonel A4 PDF teklif çıkarın.",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#86EFAC] shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
