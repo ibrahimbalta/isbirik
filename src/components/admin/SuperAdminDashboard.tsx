@@ -503,7 +503,9 @@ export function SuperAdminDashboard({
                         </div>
                       </td>
                       <td className="py-3 px-4 font-mono font-bold text-[#0F3D2E]">
-                        ₺{req.amount.toLocaleString("tr-TR")}
+                        {req.amount > 0
+                          ? `₺${req.amount.toLocaleString("tr-TR")}`
+                          : "Özel Teklif"}
                       </td>
                       <td className="py-3 px-4 text-[11px] text-[#57534E] max-w-[220px]">
                         {req.referenceNo && (

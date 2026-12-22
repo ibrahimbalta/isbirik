@@ -126,11 +126,11 @@ export function PricingAndFaq() {
                 </p>
 
                 <div className="pt-2 pb-4 border-b border-white/15 flex flex-wrap items-baseline gap-2">
-                  <span className="text-[42px] font-bold tabular tracking-tight">
-                    ₺14.900
+                  <span className="text-[38px] font-bold tracking-tight">
+                    Özel Teklif
                   </span>
                   <span className="text-[13px] text-[#D7E4DE]">
-                    / tek seferlik kurulum + 1 yıl destek (KDV dahil değil)
+                    / firmanıza özel anahtar teslim kurulum
                   </span>
                 </div>
 

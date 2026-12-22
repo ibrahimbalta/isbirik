@@ -1,7 +1,7 @@
 export type PaidPlanCode = "enterprise" | "starter" | "pro";
 export type BillingCycle = "onetime" | "monthly" | "annual";
 
-export const CUSTOM_SETUP_PRICE = 14900;
+export const CUSTOM_SETUP_PRICE = 0;
 
 export const PLAN_LABELS: Record<string, string> = {
   trial: "İşbirik Bulut (Ücretsiz)",

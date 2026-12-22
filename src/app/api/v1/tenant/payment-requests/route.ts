@@ -12,10 +12,11 @@ import { getPlatformBillingSettings } from "@/core/billing/platform-settings";
 const createPaymentRequestSchema = z.object({
   planCode: z.enum(["enterprise", "starter", "pro"]).default("enterprise"),
   billingCycle: z.enum(["onetime", "monthly", "annual"]).default("onetime"),
+  customAmount: z.number().min(0).max(1_000_000).optional(),
   senderName: z
     .string()
     .trim()
-    .min(2, "Gönderen ad soyad veya firma unvanı girin.")
+    .min(2, "Ad soyad veya firma unvanı girin.")
     .max(120),
   referenceNo: z.string().trim().max(80).optional(),
   note: z.string().trim().max(400).optional(),
@@ -66,8 +67,11 @@ export async function POST(request: Request) {
     const body = await request.json();
     const input = createPaymentRequestSchema.parse(body);
 
-    // Always compute authoritative price on server
-    const amount = getPlanAmount(input.planCode, input.billingCycle);
+    // For custom-quoted enterprise setup, allow 0 (quote request) or reported transfer amount
+    const amount =
+      input.planCode === "enterprise"
+        ? Math.round((input.customAmount ?? 0) * 100) / 100
+        : getPlanAmount(input.planCode, input.billingCycle);
 
     const created = await prisma.paymentRequest.create({
       data: {

@@ -15,7 +15,6 @@ import {
   Server,
 } from "lucide-react";
 import {
-  CUSTOM_SETUP_PRICE,
   PLAN_LABELS,
   getBankTransferInfo,
 } from "@/core/billing/plans";
@@ -63,6 +62,7 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
   const [showOrderForm, setShowOrderForm] = useState(false);
   const [senderName, setSenderName] = useState(initialProfile.name);
   const [desiredDomain, setDesiredDomain] = useState("");
+  const [paidAmount, setPaidAmount] = useState("");
   const [referenceNo, setReferenceNo] = useState("");
   const [note, setNote] = useState("");
   const [submittingPay, setSubmittingPay] = useState(false);
@@ -179,6 +179,7 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
         body: JSON.stringify({
           planCode: "enterprise",
           billingCycle: "onetime",
+          customAmount: Number(paidAmount) > 0 ? Number(paidAmount) : 0,
           senderName: senderName.trim(),
           referenceNo: referenceNo.trim() || undefined,
           note: combinedNote || undefined,
@@ -186,15 +187,16 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
       });
       const json = await res.json();
       if (!res.ok) {
-        setPayError(json?.error?.message ?? "Özel kurulum bildirimi gönderilemedi.");
+        setPayError(json?.error?.message ?? "Özel kurulum talebi gönderilemedi.");
         return;
       }
       setPaymentRequests((prev) => [json.request, ...prev]);
       setPayMsg(
-        "Firmanıza Özel İşbirik kurulum ve ödeme bildiriminiz alındı! Ekibimiz en kısa sürede sizinle iletişime geçip kendi domain & hostinginize kurulumu başlatacaktır."
+        "Firmanıza Özel İşbirik teklif & kurulum talebiniz alındı! Ekibimiz en kısa sürede sizinle iletişime geçecektir."
       );
       setShowOrderForm(false);
       setDesiredDomain("");
+      setPaidAmount("");
       setReferenceNo("");
       setNote("");
     } catch {
@@ -432,11 +434,11 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                 </span>
               </div>
               <div className="flex flex-wrap items-baseline gap-1.5">
-                <span className="text-[28px] font-bold font-mono">
-                  ₺{CUSTOM_SETUP_PRICE.toLocaleString("tr-TR")}
+                <span className="text-[26px] font-bold">
+                  Özel Teklif
                 </span>
                 <span className="text-[12px] text-[#D7E4DE]">
-                  / tek seferlik kurulum + 1 yıl destek
+                  / firmanıza özel anahtar teslim kurulum
                 </span>
               </div>
               <p className="text-[12px] text-[#D7E4DE]">
@@ -486,7 +488,7 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                 ? "Firmanıza Özel Paket Aktif"
                 : showOrderForm
                   ? "Formu Kapat"
-                  : "Size Özel Hale Getirelim — Kurulum & Ödeme Bildir"}
+                  : "Özel Teklif Al / Havale-EFT Bildir"}
             </button>
           </div>
         </div>
@@ -507,9 +509,9 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                 </h3>
               </div>
               <div className="text-right">
-                <div className="text-[11px] text-[#78716C]">Tek Seferlik Kurulum</div>
-                <div className="text-[22px] font-bold font-mono text-[#0F3D2E]">
-                  ₺{CUSTOM_SETUP_PRICE.toLocaleString("tr-TR")}
+                <div className="text-[11px] text-[#78716C]">Fiyatlandırma</div>
+                <div className="text-[18px] font-bold text-[#0F3D2E]">
+                  Özel Teklif
                 </div>
               </div>
             </div>
@@ -550,13 +552,13 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
             <div className="grid md:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11.5px] font-semibold text-[#57534E] mb-1">
-                  Gönderen Ad Soyad / Firma Unvanı *
+                  Gönderen / Yetkili Ad Soyad &amp; Firma *
                 </label>
                 <input
                   required
                   value={senderName}
                   onChange={(e) => setSenderName(e.target.value)}
-                  placeholder="Havale yapan hesap veya firma adı"
+                  placeholder="Ad soyad veya firma unvanı"
                   className="w-full rounded-md border hairline bg-white px-3 py-2 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
                 />
               </div>
@@ -573,23 +575,33 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
               </div>
               <div>
                 <label className="block text-[11.5px] font-semibold text-[#57534E] mb-1">
-                  Dekont / EFT İşlem No (Opsiyonel)
+                  Ödenen Tutar ₺ &amp; Dekont No (Yalnızca Havale Yaptıysanız)
                 </label>
-                <input
-                  value={referenceNo}
-                  onChange={(e) => setReferenceNo(e.target.value)}
-                  placeholder="Örn. FAST-982341"
-                  className="w-full rounded-md border hairline bg-white px-3 py-2 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
-                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    min={0}
+                    value={paidAmount}
+                    onChange={(e) => setPaidAmount(e.target.value)}
+                    placeholder="Tutar (Opsiyonel)"
+                    className="w-full rounded-md border hairline bg-white px-3 py-2 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
+                  />
+                  <input
+                    value={referenceNo}
+                    onChange={(e) => setReferenceNo(e.target.value)}
+                    placeholder="Dekont / FAST No"
+                    className="w-full rounded-md border hairline bg-white px-3 py-2 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
+                  />
+                </div>
               </div>
               <div>
                 <label className="block text-[11.5px] font-semibold text-[#57534E] mb-1">
-                  Firmanıza Özel İstekler / İletişim Telefonu
+                  Firmanıza Özel İstekler &amp; Telefon Numaranız
                 </label>
                 <input
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Örn. Özel modül isteğimiz + 05XX..."
+                  placeholder="Örn. İhtiyaçlarınız + 05XX..."
                   className="w-full rounded-md border hairline bg-white px-3 py-2 text-[13px] focus:outline-none focus:border-[#0F3D2E]"
                 />
               </div>
@@ -611,7 +623,7 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                 <Send className="w-3.5 h-3.5" />
                 {submittingPay
                   ? "Gönderiliyor..."
-                  : "Özel Kurulum & Ödeme Bildirimini Gönder"}
+                  : "Özel Teklif / Kurulum Talebini Gönder"}
               </button>
             </div>
           </form>
@@ -636,7 +648,9 @@ export function SettingsBillingTab({ initialProfile, onProfileUpdated }: Props) 
                     <span className="text-[#78716C]">
                       ·{" "}
                       <strong className="font-mono text-[#141413]">
-                        ₺{req.amount.toLocaleString("tr-TR")}
+                        {req.amount > 0
+                          ? `₺${req.amount.toLocaleString("tr-TR")}`
+                          : "Özel Teklif Talebi"}
                       </strong>
                     </span>
                     <div className="text-[11px] text-[#78716C]">
